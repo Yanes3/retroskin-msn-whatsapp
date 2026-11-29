@@ -25,7 +25,8 @@ const settings = {
   alwaysOnTop: false,
   winks: true,
   chatFont: 'default',
-  msnDark: false
+  msnDark: false,
+  closeToTray: true
 }
 
 /* ------------------------------------------------- stand-in for 'electron' */

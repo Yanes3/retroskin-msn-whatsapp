@@ -35,6 +35,8 @@ export interface Settings {
   chatFont: ChatFont
   /** Dark variant of the MSN skin (local addition). */
   msnDark: boolean
+  /** Closing the window keeps Messenger running in the tray, as MSN did. */
+  closeToTray: boolean
 }
 
 /** What the WhatsApp page looks like right now. */
@@ -72,6 +74,7 @@ export interface ShellApi {
   onShake(cb: () => void): void
   onMaximized(cb: (maximized: boolean) => void): void
   onDialog(cb: (dialog: 'options' | 'about') => void): void
+  onWaSnapshot(cb: (snapshot: { url: string; rect: Rect }) => void): void
 }
 
 export const MSN_STATUS_LABEL: Record<MsnStatus, string> = {

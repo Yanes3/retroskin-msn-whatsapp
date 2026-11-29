@@ -64,6 +64,12 @@ function fontCss(): string {
 const appIcon = (): string => (app.isPackaged ? join(process.resourcesPath, 'icon.png') : join(app.getAppPath(), 'build', 'icon.png'))
 
 let win: BrowserWindow | undefined
+/** Set when the user really quits; otherwise closing the window only hides it. */
+let quitting = false
+const quit = (): void => {
+  quitting = true
+  app.quit()
+}
 let wa: WebContentsView | undefined
 let tray: Tray | undefined
 let waState: WaState = 'loading'
@@ -108,13 +114,16 @@ const windowTitle = (skin: SkinId): string => (skin === 'msn' ? 'MSN Messenger' 
 
 /* ----------------------------------------------------------- the WhatsApp view */
 
+/** Offset of the WhatsApp view while it shakes inside the window. */
+let viewShake: [number, number] = [0, 0]
+
 function placeView(): void {
   if (!wa) return
   const show = waVisible && waState !== 'loading'
   wa.setVisible(show)
   wa.setBounds({
-    x: Math.round(contentRect.x),
-    y: Math.round(contentRect.y),
+    x: Math.round(contentRect.x + viewShake[0]),
+    y: Math.round(contentRect.y + viewShake[1]),
     width: Math.max(0, Math.round(contentRect.width)),
     height: Math.max(0, Math.round(contentRect.height))
   })
@@ -182,15 +191,35 @@ const SHAKE_PATTERN: [number, number][] = [
 let shaking = false
 let lastShake = 0
 
+/**
+ * Shake inside the window: the frame shakes with CSS and the WhatsApp view, which is a
+ * separate layer, is moved with it. Used when the window itself cannot move: maximized,
+ * fullscreen, or on Linux, where tiling compositors such as Hyprland ignore setPosition.
+ */
+function shakeInside(): void {
+  sendShell('shake')
+  shaking = true
+  let i = 0
+  const timer = setInterval(() => {
+    if (!win || win.isDestroyed() || i >= SHAKE_PATTERN.length) {
+      clearInterval(timer)
+      viewShake = [0, 0]
+      placeView()
+      shaking = false
+      return
+    }
+    const [dx, dy] = SHAKE_PATTERN[i++]
+    viewShake = [Math.round(dx * 0.8), Math.round(dy * 0.8)]
+    placeView()
+  }, 32)
+}
+
 function shake(): void {
   if (!win || !settings().shake || shaking) return
   if (Date.now() - lastShake < 2500) return
   lastShake = Date.now()
   if (win.isMinimized()) win.restore()
-  if (win.isMaximized() || win.isFullScreen()) {
-    sendShell('shake')
-    return
-  }
+  if (process.platform === 'linux' || win.isMaximized() || win.isFullScreen()) return shakeInside()
   shaking = true
   const [x, y] = win.getPosition()
   let i = 0
@@ -241,14 +270,34 @@ function registerSidebarEvents(): void {
   })
 }
 
+/**
+ * The open chat and the chat list can both report the same new message (WhatsApp also
+ * bumps the open chat's unread count while the window has no focus), and their texts
+ * do not always match (group prefixes, emoji). One alert per contact every few seconds.
+ */
+const recentAlerts = new Map<string, number>()
+function firstAlert(key: string): boolean {
+  const now = Date.now()
+  for (const [k, at] of recentAlerts) if (now - at > 3000) recentAlerts.delete(k)
+  if (recentAlerts.has(key)) return false
+  recentAlerts.set(key, now)
+  return true
+}
+
+/** Only the WhatsApp view may raise these events. */
+const fromWa = (event: Electron.IpcMainEvent): boolean => !!wa && event.sender === wa.webContents
+
 function registerWaEvents(): void {
   registerSidebarEvents()
   ipcMain.on('wa:hello', (event) => {
     if (event.sender === wa?.webContents) event.sender.send('wa:settings', settings())
   })
-  ipcMain.on('wa:state', (_event, state: WaState) => setWaState(state))
+  ipcMain.on('wa:state', (event, state: WaState) => {
+    if (fromWa(event) && ['loading', 'login', 'ready'].includes(state)) setWaState(state)
+  })
 
-  ipcMain.on('wa:nudge-sent', () => {
+  ipcMain.on('wa:nudge-sent', (event) => {
+    if (!fromWa(event)) return
     play('nudge')
     shake()
   })
@@ -260,22 +309,26 @@ function registerWaEvents(): void {
   const flash = (): void => {
     if (process.platform !== 'linux' && win && !win.isFocused()) win.flashFrame(true)
   }
-  ipcMain.on('wa:nudge-received', (_event, { name, picture }: { name: string; picture?: string }) => {
+  ipcMain.on('wa:nudge-received', (event, { name, picture }: { name: string; picture?: string }) => {
+    if (!fromWa(event) || !firstAlert(`nudge:${name}`)) return
     play('nudge')
     shake()
     flash()
     toast('nudge', name, 'te envió un zumbido.', picture)
   })
-  ipcMain.on('wa:incoming', (_event, { name, preview, openChat, picture }: { name: string; preview: string; openChat: boolean; picture?: string }) => {
+  ipcMain.on('wa:incoming', (event, { name, preview, openChat, picture }: { name: string; preview: string; openChat: boolean; picture?: string }) => {
+    if (!fromWa(event)) return
     const focused = !!win?.isFocused()
     if (openChat && focused) return
+    if (!firstAlert(`message:${name}`)) return
     play('message')
     if (!focused) {
       flash()
       toast('message', name, preview, picture)
     }
   })
-  ipcMain.on('wa:online', (_event, { name }: { name: string }) => {
+  ipcMain.on('wa:online', (event, { name }: { name: string }) => {
+    if (!fromWa(event)) return
     play('online')
     if (!win?.isFocused()) toast('online', name, '')
   })
@@ -349,7 +402,8 @@ function toggleItems(spanish: boolean): MenuItemConstructorOptions[] {
     { label: spanish ? 'Sacudir la ventana con los zumbidos' : 'Shake window on Zumbido', type: 'checkbox', checked: s.shake, click: () => updateSettings({ shake: !s.shake }) },
     { label: spanish ? 'Avisos emergentes' : 'Pop-up alerts', type: 'checkbox', checked: s.toasts, click: () => updateSettings({ toasts: !s.toasts }) },
     { label: spanish ? 'Guiños animados' : 'Animated winks', type: 'checkbox', checked: s.winks, click: () => updateSettings({ winks: !s.winks }) },
-    { label: spanish ? 'Siempre visible' : 'Always on top', type: 'checkbox', checked: s.alwaysOnTop, click: () => updateSettings({ alwaysOnTop: !s.alwaysOnTop }) }
+    { label: spanish ? 'Siempre visible' : 'Always on top', type: 'checkbox', checked: s.alwaysOnTop, click: () => updateSettings({ alwaysOnTop: !s.alwaysOnTop }) },
+    { label: spanish ? 'Al cerrar, seguir en la bandeja' : 'Keep running in the tray when closed', type: 'checkbox', checked: s.closeToTray, click: () => updateSettings({ closeToTray: !s.closeToTray }) }
   ]
 }
 
@@ -381,7 +435,8 @@ function buildMenu(id: MenuId): MenuItemConstructorOptions[] {
         { label: 'Cambiar de skin', submenu: skinItems() },
         { label: 'Recargar WhatsApp', click: reloadWa },
         { type: 'separator' },
-        { label: 'Cerrar', click: () => win?.close() }
+        { label: 'Cerrar', click: () => win?.close() },
+        { label: 'Salir', click: quit }
       ]
     case 'contacts':
       return [{ label: 'Buscar un contacto…', accelerator: 'Ctrl+F', click: () => sendWa('wa:focus-search') }]
@@ -421,7 +476,7 @@ function buildMenu(id: MenuId): MenuItemConstructorOptions[] {
         { label: 'Reload', click: reloadWa },
         { label: 'About ICQ…', click: () => sendShell('dialog', 'about') },
         { type: 'separator' },
-        { label: 'Shut Down', click: () => win?.close() }
+        { label: 'Shut Down', click: quit }
       ]
     case 'icq-services':
       return [
@@ -469,7 +524,7 @@ function refreshTray(): void {
       { label: 'Estado', submenu: s.skin === 'icq' ? icqStatusItems() : buildMenu('status') },
       { label: 'Skin', submenu: skinItems() },
       { type: 'separator' },
-      { label: 'Salir', click: () => win?.close() }
+      { label: 'Salir', click: quit }
     ])
   )
 }
@@ -505,8 +560,13 @@ function createWindow(): void {
   win.on('maximize', () => sendShell('maximized', true))
   win.on('unmaximize', () => sendShell('maximized', false))
   win.on('focus', () => win?.flashFrame(false))
-  win.on('close', () => {
+  win.on('close', (event) => {
     if (win) store.saveWindowState(win.getNormalBounds(), win.isMaximized())
+    // Like MSN: the window goes away, Messenger keeps running (and alerting) in the tray.
+    if (!quitting && tray && settings().closeToTray) {
+      event.preventDefault()
+      win?.hide()
+    }
   })
   win.on('closed', () => {
     win = undefined
@@ -534,7 +594,16 @@ function registerShellEvents(): void {
     contentRect = rect
     placeView()
   })
-  ipcMain.on('shell:wa-visible', (_event, visible: boolean) => {
+  ipcMain.on('shell:wa-visible', async (_event, visible: boolean) => {
+    // A dialog hides WhatsApp (the frame cannot draw over it): leave a picture of it behind.
+    if (!visible && waVisible && wa && waState !== 'loading') {
+      try {
+        const image = await wa.webContents.capturePage()
+        sendShell('wa-snapshot', { url: image.toDataURL(), rect: contentRect })
+      } catch {
+        // No picture: the dialog shows over the plain background.
+      }
+    }
     waVisible = visible
     placeView()
   })
@@ -586,6 +655,9 @@ if (!app.requestSingleInstanceLock()) {
   app.on('activate', () => {
     if (win?.isMinimized()) win.restore()
     win?.show()
+  })
+  app.on('before-quit', () => {
+    quitting = true
   })
   app.on('window-all-closed', () => app.quit())
 }

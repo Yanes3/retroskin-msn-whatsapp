@@ -58,6 +58,7 @@ function load(): Stored {
     winks: true,
     chatFont: 'default',
     msnDark: false,
+    closeToTray: true,
     ...stored
   }
   if (!stored.uin) writeJson('settings.json', cache)

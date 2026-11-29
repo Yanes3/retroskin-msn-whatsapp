@@ -88,6 +88,7 @@ function openDialog(kind: 'options' | 'about'): void {
   const close = (): void => {
     modal.hidden = true
     modal.innerHTML = ''
+    modal.style.background = ''
     api.setWaVisible(true)
   }
   modal.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', close))
@@ -136,6 +137,12 @@ api.onMaximized((value) => {
   render()
 })
 api.onDialog(openDialog)
+/** The conversation stays visible (dimmed) behind a dialog instead of an empty window. */
+api.onWaSnapshot(({ url, rect }) => {
+  if (modal.hidden || !/^data:image\/png;base64,/.test(url)) return
+  const dim = 'linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.25))'
+  modal.style.background = `${dim}, url("${url}") ${Math.round(rect.x)}px ${Math.round(rect.y)}px / ${Math.round(rect.width)}px ${Math.round(rect.height)}px no-repeat`
+})
 
 void api.getSettings().then((s) => {
   settings = s

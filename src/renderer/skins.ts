@@ -92,7 +92,8 @@ export function aboutDialog(s: Settings): string {
       <h2>Retro Messenger para WhatsApp</h2>
       <p>${icq ? 'ICQ 2000b-style' : 'Estilo MSN Messenger 7.5'} sobre WhatsApp Web.</p>
       <p class="hint">Proyecto de fan, gratis y de código abierto. Todo es estético: WhatsApp funciona igual que siempre.
-      No está afiliado a WhatsApp, Meta, Microsoft ni ICQ. Íconos y sonidos son imitaciones hechas a mano.</p>
+      No está afiliado a WhatsApp, Meta, Microsoft ni ICQ. Los íconos están dibujados a mano; los sonidos son los
+      originales de MSN e ICQ, de sus dueños, incluidos solo por nostalgia. La letra es la Tahoma libre de Wine (LGPL).</p>
       <div class="actions"><button type="button" data-close class="btn">${icq ? 'OK' : 'Aceptar'}</button></div>
     </div>
   </div>`
