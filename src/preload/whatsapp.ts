@@ -231,7 +231,10 @@ function buildOverlay(): void {
     if ((event.target as HTMLElement).closest('button')) event.preventDefault()
   })
   part('wm-nudge')?.addEventListener('click', () => void sendNudge())
-  part('wm-emoji')?.addEventListener('click', () => buttonWithIcon(document.querySelector(SEL.footer), ICON.emoji)?.click())
+  part('wm-emoji')?.addEventListener('click', () => {
+    const emoji = document.querySelector<HTMLElement>(`${SEL.footer} [data-wm-footer-btn="emoji"]`) ?? buttonWithIcon(document.querySelector(SEL.footer), ICON.emoji)
+    if (emoji) press(emoji)
+  })
   part('wm-send')?.addEventListener('click', () => pressSend())
   part('wm-convo-tools')?.addEventListener('click', (event) => {
     const tool = (event.target as HTMLElement).closest<HTMLElement>('[data-wm-tool]')
@@ -546,15 +549,42 @@ const headerButton = (kind: 'voice' | 'video'): HTMLElement | null =>
   document.querySelector<HTMLElement>(`${SEL.header} [data-wm-header-btn="${kind}"]`) ??
   (kind === 'video' ? null : document.querySelector<HTMLElement>(`${SEL.header} [data-wm-header-btn="call"]`))
 
+/**
+ * A full press, like a real click: WhatsApp opens some menus on pointer events, not on
+ * the click alone, and anchors them to the button, which therefore must keep its place.
+ */
+function press(el: HTMLElement): void {
+  const r = el.getBoundingClientRect()
+  const at = { bubbles: true, cancelable: true, composed: true, view: window, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 0 }
+  el.dispatchEvent(new PointerEvent('pointerdown', { ...at, pointerType: 'mouse', isPrimary: true, buttons: 1 }))
+  el.dispatchEvent(new MouseEvent('mousedown', { ...at, buttons: 1 }))
+  el.dispatchEvent(new PointerEvent('pointerup', { ...at, pointerType: 'mouse', isPrimary: true }))
+  el.dispatchEvent(new MouseEvent('mouseup', at))
+  el.click()
+}
+
+/** WhatsApp's attach (+) button: tagged by markFooter, or the first plain button of the footer. */
+function attachButton(): HTMLElement | null {
+  const footer = document.querySelector<HTMLElement>(SEL.footer)
+  if (!footer) return null
+  return (
+    footer.querySelector<HTMLElement>('[data-wm-footer-btn="attach"]') ??
+    [...footer.querySelectorAll<HTMLElement>('button, [role="button"]')].find(
+      (b) => !b.dataset.wmFooterBtn && !b.closest('[contenteditable]') && b.getBoundingClientRect().width > 0
+    ) ??
+    null
+  )
+}
+
 function runTool(tool: string): void {
   if (tool === 'files') {
-    const attach = document.querySelector<HTMLElement>(`${SEL.footer} [data-wm-footer-btn="attach"]`)
-    if (attach) return attach.click()
+    const attach = attachButton()
+    if (attach) return press(attach)
     return notice('Abre una conversación para enviar archivos.')
   }
   if (tool === 'voice' || tool === 'webcam') {
     const button = headerButton(tool === 'voice' ? 'voice' : 'video') ?? headerButton('voice')
-    if (button) return button.click()
+    if (button) return press(button)
     return notice('WhatsApp no permite llamar desde esta conversación.')
   }
   notice('Esta función de Messenger no existe en WhatsApp.')
@@ -588,8 +618,8 @@ function markHeader(): void {
  */
 const FOOTER_BUTTONS: [string, RegExp][] = [
   ['send', ICON.send],
-  ['emoji', ICON.emoji],
   ['attach', ICON.attach],
+  ['emoji', ICON.emoji],
   ['voice', ICON.voice]
 ]
 function markFooter(): void {

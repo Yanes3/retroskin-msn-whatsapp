@@ -158,9 +158,19 @@ html[data-skin='msn'] #wm-send.wm-msn-send:active {
 html[data-skin='msn'] #wm-root.wm-chat:not(.wm-nocompose) #wm-send.wm-msn-send {
   display: flex;
 }
-/* WhatsApp's own composer buttons are replaced by the toolbar and Enviar. */
-html[data-skin='msn'] #main footer[data-wm-composing='1'] [data-wm-footer-btn] {
+/* WhatsApp's own composer buttons are replaced by the toolbar and Enviar. The attach (+)
+   button stays: its menu is anchored to it, and a hidden button leaves it nowhere to open. */
+html[data-skin='msn'] #main footer[data-wm-composing='1'] :is([data-wm-footer-btn='send'], [data-wm-footer-btn='voice']) {
   display: none !important;
+}
+/* The emoji button opens a panel anchored to it: hidden, but kept in place. */
+html[data-skin='msn'] #main footer[data-wm-composing='1'] [data-wm-footer-btn='emoji'] {
+  visibility: hidden !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
 }
 html[data-skin='msn'] #main footer[data-wm-composing='1'] {
   padding-right: 86px !important;
@@ -514,7 +524,13 @@ html[data-skin='msn'][data-wm-compact='1'] #wm-convo-tools button span {
 html[data-skin='msn'][data-wm-compact='1'] #wm-convo-tools button {
   min-width: 34px;
 }
-/* The call buttons move to the toolbar. */
+/* The call buttons move to the toolbar. Hidden but kept in place (zero width), so a
+   call menu WhatsApp anchors to them still opens by the header. */
 html[data-skin='msn'] #main header [data-wm-header-btn] {
-  display: none !important;
+  visibility: hidden !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
 }
