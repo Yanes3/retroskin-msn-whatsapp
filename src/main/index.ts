@@ -23,6 +23,7 @@ import chromeCss from '@wa/css/chrome.css?raw'
 import msnCss from '@wa/css/msn.css?raw'
 import msnDarkCss from '@wa/css/msn-dark.css?raw'
 import msnPhotosCss from '@wa/css/msn-photos.css?raw'
+import msn75Css from '@wa/css/msn-75.css?raw'
 import icqCss from '@wa/css/icq.css?raw'
 import { iconCssVars } from '@shared/icons'
 import { ensureSoundsDir, soundsDir, store } from './store'
@@ -145,7 +146,7 @@ function createWhatsAppView(window: BrowserWindow): WebContentsView {
   contents.session.setUserAgent(CHROME_UA)
 
   const injectCss = (): void => {
-    void contents.insertCSS(`${fontCss()}\n${iconCssVars()}\n${baseCss}\n${chromeCss}\n${msnCss}\n${msnDarkCss}\n${msnPhotosCss}\n${icqCss}\n${winksCss}`)
+    void contents.insertCSS(`${fontCss()}\n${iconCssVars()}\n${baseCss}\n${chromeCss}\n${msnCss}\n${msnDarkCss}\n${msnPhotosCss}\n${msn75Css}\n${icqCss}\n${winksCss}`)
     applyZoom()
   }
   contents.on('dom-ready', injectCss)

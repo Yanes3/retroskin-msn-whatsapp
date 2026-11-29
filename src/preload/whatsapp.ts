@@ -227,7 +227,7 @@ function buildOverlay(): void {
         <button id="wm-send" title="Send (Enter)">Send</button>
       </div>`
   }
-  if (s !== 'off') overlay.insertAdjacentHTML('afterbegin', `<section id="wm-profile"></section><footer id="wm-side-footer"></footer><div id="wm-chat-title"></div>${s === 'icq' ? `<nav id="wm-side-tools" aria-label="ICQuick">${sidebarTools()}</nav>` : ''}`)
+  if (s !== 'off') overlay.insertAdjacentHTML('afterbegin', `<section id="wm-profile"></section><footer id="wm-side-footer"></footer><div id="wm-chat-title"></div>${s === 'msn' ? `<div id="wm-side-title">${msnLogo(14)}<span>Contactos</span></div>` : ''}${s === 'icq' ? `<nav id="wm-side-tools" aria-label="ICQuick">${sidebarTools()}</nav>` : ''}`)
   overlayHost().appendChild(overlay)
   bindSidebar()
   syncSidebar()

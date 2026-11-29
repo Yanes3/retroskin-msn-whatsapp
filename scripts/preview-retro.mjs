@@ -302,6 +302,7 @@ const wa = `<!doctype html>
 <link rel="stylesheet" href="/src/wa/css/icq.css">
 <link rel="stylesheet" href="/src/wa/css/msn-dark.css">
 <link rel="stylesheet" href="/src/wa/css/msn-photos.css">
+<link rel="stylesheet" href="/src/wa/css/msn-75.css">
 <link rel="stylesheet" href="/src/wa/css/winks.css">
 <script type="module">
   import { iconCssVars } from '/src/shared/icons.ts'

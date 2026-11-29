@@ -18,7 +18,7 @@
   z-index: 150;
 }
 /* Contact-list pieces: over the list pane, under WhatsApp's drawers and menus. */
-#wm-root > :is(#wm-profile, #wm-side-footer, #wm-side-tools, #wm-login) {
+#wm-root > :is(#wm-profile, #wm-side-footer, #wm-side-tools, #wm-side-title, #wm-login) {
   z-index: 250;
 }
 /* The display pictures are decoration: clicks go to whatever WhatsApp has there. */

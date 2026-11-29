@@ -1,0 +1,270 @@
+/* =====================================================================
+   MSN Messenger 7.5 layout: the contact list and the conversation read as
+   two Messenger windows side by side, each with its own title strip, in a
+   shared window frame. Loaded after msn.css, msn-dark.css and msn-photos.css.
+   Colors are variables: the light values follow Luna blue, the dark ones
+   (html[data-wm-dark='1']) are the same pieces at night.
+   ===================================================================== */
+html[data-skin='msn'] {
+  --wm-gap: 4px;
+  --wm-strip-h: 22px;
+  --m75-frame: #0054e3;
+  --m75-strip: linear-gradient(#1285f0, #0054e3 20%, #0867ea 90%, #003caa);
+  --m75-strip-text: #fff;
+  --m75-strip-shadow: #06347e;
+  --m75-panel: #fff;
+  --m75-well: #fff;
+  --m75-well-line: #9ab3dc;
+  --m75-head: linear-gradient(180deg, #f7fbff 0%, #dfeafa 55%, #cbdcf4 100%);
+  --m75-head-line: #9ab3dc;
+  --m75-text: #000;
+  --m75-muted: #5d6f8c;
+  --m75-link: #1d4f9e;
+  --m75-group: #1d4f9e;
+  --m75-hover: #eef4fd;
+  --m75-select: linear-gradient(180deg, #dbe8fb, #c3d7f5);
+  --m75-select-line: #7fa1d8;
+  --m75-field: #fff;
+  --m75-field-line: #7f9db9;
+  --m75-pic-face: #fff;
+  --m75-pic-line: #7fa1d8;
+}
+html[data-skin='msn'][data-wm-dark='1'] {
+  --m75-frame: #1d3363;
+  --m75-strip: linear-gradient(#34558f, #1d3363 22%, #213c72 88%, #10203f);
+  --m75-strip-text: #eef3fd;
+  --m75-strip-shadow: #050a18;
+  --m75-panel: #141c2d;
+  --m75-well: #0f1625;
+  --m75-well-line: #2f4166;
+  --m75-head: linear-gradient(180deg, #263a62 0%, #1b2a49 48%, #16223b 100%);
+  --m75-head-line: #2f4166;
+  --m75-text: #e3e8f2;
+  --m75-muted: #8a9ab5;
+  --m75-link: #9cbcf0;
+  --m75-group: #9cbcf0;
+  --m75-hover: #1b263c;
+  --m75-select: linear-gradient(180deg, #284578, #1f3764);
+  --m75-select-line: #4a6fae;
+  --m75-field: #0f1625;
+  --m75-field-line: #3b4f78;
+  --m75-pic-face: linear-gradient(180deg, #2a3d63, #1a2744);
+  --m75-pic-line: #4a6197;
+}
+
+/* ------------------------------------------------- two windows, one frame */
+/* The gap between the panes shows the window frame, like two windows side by side. */
+html[data-skin='msn'] #side[data-wm-sidebar='1'] {
+  border-right: var(--wm-gap) solid var(--m75-frame) !important;
+}
+html[data-skin='msn'] #wm-root > :is(#wm-profile, #wm-side-footer, #wm-side-title) {
+  width: calc(var(--wm-side-width) - var(--wm-gap));
+}
+html[data-skin='msn'] #wm-side-title,
+html[data-skin='msn'] #wm-chat-title {
+  height: var(--wm-strip-h);
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--m75-strip-text);
+  background: var(--m75-strip);
+  text-shadow: 1px 1px var(--m75-strip-shadow);
+  font: bold 11px Tahoma, Verdana, 'DejaVu Sans', sans-serif;
+  border: 0;
+  pointer-events: none;
+}
+#wm-side-title { display: none; position: fixed; }
+#wm-root.wm-sidebar #wm-side-title { display: flex; }
+html[data-skin='msn'] #wm-side-title {
+  top: var(--wm-side-top);
+  left: var(--wm-side-left);
+}
+html[data-skin='msn'] #wm-side-title svg {
+  flex: none;
+}
+
+/* --------------------------------------------- contact list: your details */
+html[data-skin='msn'] { --wm-profile-h: calc(var(--wm-strip-h) + 74px); }
+html[data-skin='msn'] #wm-profile {
+  top: calc(var(--wm-side-top) + var(--wm-strip-h));
+  height: calc(var(--wm-profile-h) - var(--wm-strip-h));
+  padding: 8px 9px 6px;
+  gap: 9px;
+  color: var(--m75-text);
+  background: var(--m75-head);
+  border-bottom: 1px solid var(--m75-head-line);
+}
+html[data-skin='msn'] .wm-profile-picture {
+  width: 54px;
+  height: 54px;
+  padding: 3px;
+  background: var(--m75-pic-face);
+  border: 1px solid var(--m75-pic-line);
+  border-radius: 5px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+html[data-skin='msn'] .wm-profile-picture img {
+  border-radius: 3px;
+}
+html[data-skin='msn'] .wm-profile-line [data-wm-edit] {
+  font-size: 12px;
+}
+html[data-skin='msn'] .wm-profile-line button {
+  color: var(--m75-muted);
+}
+html[data-skin='msn'] .wm-personal-message {
+  margin-top: 2px;
+  color: var(--m75-muted);
+  font-style: italic;
+}
+html[data-skin='msn'] .wm-profile-links {
+  margin-top: 5px;
+  color: var(--m75-link);
+}
+
+/* ----------------------------- contact list: search, group heading, rows */
+html[data-skin='msn'] #side,
+html[data-skin='msn'] #side > div,
+html[data-skin='msn'] #pane-side {
+  background-color: var(--m75-panel) !important;
+}
+html[data-skin='msn'] header[data-testid='chatlist-header']:has([data-testid='wa-wordmark']),
+html[data-skin='msn'][data-wm-dark='1'] header[data-testid='chatlist-header']:has([data-testid='wa-wordmark']) {
+  background: var(--m75-panel) !important;
+  border-bottom: 0 !important;
+}
+/* The list heading reads as a Messenger group: a triangle, the name, in the group color. */
+html[data-skin='msn'] header[data-testid='chatlist-header'] h2::before {
+  content: '▾ Conversaciones';
+  padding-left: 2px;
+  background: none;
+  color: var(--m75-group);
+}
+html[data-skin='msn'] header[data-testid='chatlist-header'] button {
+  color: var(--m75-link) !important;
+  background: transparent !important;
+}
+html[data-skin='msn'] [data-testid='chat-list-search-container'] > div {
+  background: var(--m75-field) !important;
+  border: 1px solid var(--m75-field-line) !important;
+  border-radius: 2px !important;
+  box-shadow: none !important;
+}
+html[data-skin='msn'] [data-testid='chat-list-search-container'] input {
+  color: var(--m75-text) !important;
+}
+html[data-skin='msn'] [data-testid='chat-list-search-container'] input::placeholder {
+  color: var(--m75-muted) !important;
+}
+/* No rules between contacts: Messenger's list is one plain column. */
+html[data-skin='msn'] #pane-side [role='row'],
+html[data-skin='msn'] #pane-side [role='row'] * {
+  border-color: transparent !important;
+}
+html[data-skin='msn'] #pane-side [data-testid='cell-frame-container'] {
+  margin: 0 4px;
+  border-radius: 3px;
+}
+html[data-skin='msn'] #pane-side [role='row']:hover [data-testid='cell-frame-container'] {
+  background: var(--m75-hover) !important;
+}
+html[data-skin='msn'] #pane-side [role='row']:has([aria-selected='true']) [data-testid='cell-frame-container'] {
+  background: var(--m75-select) !important;
+  box-shadow: inset 0 0 0 1px var(--m75-select-line);
+}
+html[data-skin='msn'] #pane-side [data-testid='cell-frame-title'] span[title] {
+  color: var(--m75-text) !important;
+}
+html[data-skin='msn'] #pane-side [data-testid='cell-frame-secondary'],
+html[data-skin='msn'] #pane-side [data-testid='cell-frame-secondary'] span {
+  color: var(--m75-muted) !important;
+}
+
+/* ------------------------------------------------ contact list: footer */
+html[data-skin='msn'] #wm-side-footer {
+  background: var(--m75-panel);
+  border-top: 1px solid var(--m75-head-line);
+}
+html[data-skin='msn'] .wm-add-contact button {
+  color: var(--m75-link);
+}
+
+/* ------------------------------------------------------- conversation */
+/* Messenger's conversation window: history and typing area are two sunken wells on the
+   window's face, with the display pictures beside them. */
+html[data-skin='msn'] #main {
+  background: var(--m75-panel) !important;
+}
+html[data-skin='msn'] #main [data-testid^='conversation-background'] {
+  background: var(--m75-well) !important;
+  box-shadow: inset 0 0 0 1px var(--m75-well-line);
+}
+html[data-skin='msn'] [data-testid='conversation-header'] {
+  background: var(--m75-panel) !important;
+  border-bottom: 0 !important;
+}
+html[data-skin='msn'] [data-testid='conversation-header'] :is(button, [role='button']) {
+  color: var(--m75-link) !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html[data-skin='msn'] [data-testid='conversation-info-header-chat-title'] {
+  color: var(--m75-text) !important;
+}
+html[data-skin='msn'] [data-testid='conversation-info-header-chat-title']::before {
+  color: var(--m75-muted);
+}
+html[data-skin='msn'] #main footer,
+html[data-skin='msn'] #main footer > div {
+  background: var(--m75-panel) !important;
+}
+html[data-skin='msn'] [data-testid='compose-box'] > span > div > div > div {
+  background: var(--m75-well) !important;
+  border: 1px solid var(--m75-well-line) !important;
+  border-radius: 2px !important;
+}
+/* (The preview's stand-in has the text box straight in the footer, without that wrapper.) */
+html[data-skin='msn'] #main footer > [data-testid='conversation-compose-box-input'] {
+  background: var(--m75-well) !important;
+  border: 1px solid var(--m75-well-line) !important;
+  border-radius: 2px !important;
+}
+html[data-skin='msn'] [data-testid='compose-box'] [contenteditable] {
+  color: var(--m75-text) !important;
+}
+/* WhatsApp's attach (+) stays (its menu is anchored to it): flat, in the toolbar's color. */
+html[data-skin='msn'] #main footer [data-wm-footer-btn='attach'] {
+  color: var(--m75-link) !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html[data-skin='msn'] #wm-status {
+  color: var(--m75-muted);
+  background: var(--m75-panel);
+  border-top: 0;
+}
+html[data-skin='msn'] #wm-pic-contact,
+html[data-skin='msn'] #wm-pic-own {
+  padding: 4px;
+  background: var(--m75-pic-face);
+  border: 1px solid var(--m75-pic-line);
+  border-radius: 7px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+/* Personaliza tu Messenger: the banner at the foot of the list. */
+html[data-skin='msn'][data-wm-dark='1'] .wm-ad {
+  border-color: #3b4f78;
+  background: linear-gradient(110deg, #1d3160, #2a4783 60%, #3a5c9e);
+  color: #f3e3a6;
+}
+html[data-skin='msn'][data-wm-dark='1'] .wm-ad small {
+  color: #b9c9e8;
+}
+html[data-skin='msn'] .wm-ad[data-wm-action]:hover {
+  filter: brightness(1.12);
+}

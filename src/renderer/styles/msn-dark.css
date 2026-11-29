@@ -3,8 +3,9 @@ body[data-skin='msn'][data-dark='1'] {
   --bg: #14213d;
   color: #e3e8f2;
 }
+/* The frame is the title bar's navy, the same color as the gap between the panes. */
 body[data-skin='msn'][data-dark='1'] .window {
-  background: #14213d;
+  background: #1d3363;
 }
 body[data-skin='msn'][data-dark='1'] .titlebar {
   background: linear-gradient(180deg, #3a5a9a, #1c3263 8%, #1a2f5e 40%, #22407a 88%, #22407a 93%, #1d3a70 95%, #0f1d3d 96%, #0f1d3d);
