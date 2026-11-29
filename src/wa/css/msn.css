@@ -428,28 +428,29 @@ html[data-skin='msn'] ::-webkit-scrollbar-thumb {
    scroll position, height and row offsets all live in the same zoomed space, so the rows
    WhatsApp draws still match what is on screen. Text and icons are scaled back up.
 */
-html[data-skin='msn'] { --wm-list-zoom: 0.56; }
+/* The view is already at 90 % (ZOOM in main/index.ts): sizes below compensate for both. */
+html[data-skin='msn'] { --wm-list-zoom: 0.72; --wm-list-text: 12.5px; --wm-list-small: 11.5px; }
 html[data-skin='msn'] #pane-side {
   zoom: var(--wm-list-zoom);
 }
 html[data-skin='msn'] #pane-side [role='row'] :is(span, div) {
-  font-size: calc(10px / var(--wm-list-zoom)) !important;
-  line-height: 1.25 !important;
+  font-size: calc(var(--wm-list-small) / var(--wm-list-zoom)) !important;
+  line-height: 1.3 !important;
 }
 html[data-skin='msn'] #pane-side [data-testid='cell-frame-title'],
 html[data-skin='msn'] #pane-side [data-testid='cell-frame-title'] span {
-  font-size: calc(11px / var(--wm-list-zoom)) !important;
+  font-size: calc(var(--wm-list-text) / var(--wm-list-zoom)) !important;
 }
 html[data-skin='msn'] #pane-side [data-wm-role='avatar'] {
-  background-size: calc(16px / var(--wm-list-zoom)) !important;
+  background-size: calc(18px / var(--wm-list-zoom)) !important;
 }
 html[data-skin='msn'] #pane-side [data-testid='icon-unread-count'],
 html[data-skin='msn'] #pane-side [role='row'] [data-testid='icon-unread-count'] {
-  min-width: calc(16px / var(--wm-list-zoom)) !important;
-  height: calc(16px / var(--wm-list-zoom)) !important;
+  min-width: calc(18px / var(--wm-list-zoom)) !important;
+  height: calc(18px / var(--wm-list-zoom)) !important;
   padding: 0 calc(4px / var(--wm-list-zoom)) !important;
   border-radius: calc(3px / var(--wm-list-zoom)) !important;
-  font: bold calc(10px / var(--wm-list-zoom)) / calc(16px / var(--wm-list-zoom)) Tahoma, Verdana, 'DejaVu Sans', sans-serif !important;
+  font: bold calc(11px / var(--wm-list-zoom)) / calc(18px / var(--wm-list-zoom)) Tahoma, Verdana, 'DejaVu Sans', sans-serif !important;
 }
 html[data-skin='msn'] #pane-side [data-testid='cell-frame-container'] {
   padding-left: calc(6px / var(--wm-list-zoom)) !important;
