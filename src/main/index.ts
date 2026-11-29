@@ -108,7 +108,7 @@ const applyTheme = (s: Settings): void => {
 }
 
 /** The originals were dense 8-pt UIs; WhatsApp is shrunk a bit to match. */
-const ZOOM: Record<SkinId, number> = { msn: 1.25, icq: 0.86, off: 1 }
+const ZOOM: Record<SkinId, number> = { msn: 1.15, icq: 1.15, off: 1.15 }
 const applyZoom = (): void => wa?.webContents.setZoomFactor(ZOOM[settings().skin])
 
 const BACKGROUND: Record<SkinId, string> = { msn: '#dbe8f8', icq: '#c0c0c0', off: '#111b21' }
