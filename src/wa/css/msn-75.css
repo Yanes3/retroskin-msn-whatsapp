@@ -282,3 +282,15 @@ html[data-skin='msn'][data-wm-dark='1'] .wm-ad small {
 html[data-skin='msn'] .wm-ad[data-wm-action]:hover {
   filter: brightness(1.12);
 }
+
+/* Enviar: as tall as the text box and level with it (its place comes from the box). A
+   little room above the box so it does not touch the toolbar. */
+html[data-skin='msn'] #main footer[data-wm-composing='1'] {
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+}
+html[data-skin='msn'] #wm-send.wm-msn-send {
+  top: var(--wm-compose-top, calc(var(--wm-footer-top) + 6px));
+  height: max(28px, var(--wm-compose-height, calc(var(--wm-footer-height) - 12px)));
+  max-height: 96px;
+}

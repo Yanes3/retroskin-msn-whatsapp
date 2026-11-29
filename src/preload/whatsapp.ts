@@ -353,6 +353,13 @@ function placeOverlay(): void {
       'footer-top': f.top, 'footer-left': f.left, 'footer-width': f.width, 'footer-height': f.height,
       'header-bottom': header ? header.getBoundingClientRect().bottom : m.top
     })
+    // The visible text box (the one the skin frames), so Enviar lines up with it.
+    const box =
+      document.querySelector<HTMLElement>(`${SEL.footer} [data-testid="compose-box"] > span > div > div > div`) ??
+      document.querySelector<HTMLElement>(`${SEL.footer} [data-testid="compose-box"]`) ??
+      composer()
+    const b = box?.getBoundingClientRect()
+    if (b && b.height > 0) Object.assign(vars, { 'compose-top': b.top, 'compose-height': b.height })
     const title = part('wm-chat-title')
     const name = headerInfo().name
     const caption = skin() === 'icq' ? `Message Session - ${name}` : `${name} - Conversación`
