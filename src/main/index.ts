@@ -40,6 +40,26 @@ const CHROME_UA = `Mozilla/5.0 (${UA_PLATFORM[process.platform] ?? UA_PLATFORM.l
 /** Original MSN/ICQ sounds shipped with the app (extraResources in the installer). */
 const bundledSoundsDir = (): string =>
   app.isPackaged ? join(process.resourcesPath, 'sounds') : join(app.getAppPath(), 'resources', 'sounds')
+const bundledFontsDir = (): string =>
+  app.isPackaged ? join(process.resourcesPath, 'fonts') : join(app.getAppPath(), 'resources', 'fonts')
+
+/**
+ * Wine's free Tahoma, embedded in the CSS injected into WhatsApp (its page cannot load
+ * local files). Without it Linux renders every skin in Liberation Sans. A real Tahoma wins.
+ */
+let fontFaces: string | undefined
+function fontCss(): string {
+  if (fontFaces !== undefined) return fontFaces
+  const face = (file: string, weight: number, local: string): string => {
+    const path = join(bundledFontsDir(), file)
+    if (!existsSync(path)) return ''
+    const data = readFileSync(path).toString('base64')
+    return `@font-face{font-family:'Tahoma';font-weight:${weight};src:${local},url(data:font/ttf;base64,${data}) format('truetype');}`
+  }
+  fontFaces = face('tahoma.ttf', 400, "local('Tahoma')") + face('tahomabd.ttf', 700, "local('Tahoma Bold'),local('Tahoma-Bold')")
+  return fontFaces
+}
+
 /** App icon for the tray until the shell sends its skin-specific one (Linux hides empty trays). */
 const appIcon = (): string => (app.isPackaged ? join(process.resourcesPath, 'icon.png') : join(app.getAppPath(), 'build', 'icon.png'))
 
@@ -116,7 +136,7 @@ function createWhatsAppView(window: BrowserWindow): WebContentsView {
   contents.session.setUserAgent(CHROME_UA)
 
   const injectCss = (): void => {
-    void contents.insertCSS(`${iconCssVars()}\n${baseCss}\n${chromeCss}\n${msnCss}\n${msnDarkCss}\n${msnPhotosCss}\n${icqCss}\n${winksCss}`)
+    void contents.insertCSS(`${fontCss()}\n${iconCssVars()}\n${baseCss}\n${chromeCss}\n${msnCss}\n${msnDarkCss}\n${msnPhotosCss}\n${icqCss}\n${winksCss}`)
     applyZoom()
   }
   contents.on('dom-ready', injectCss)

@@ -49,6 +49,14 @@
       {
         "from": "build/icon.png",
         "to": "icon.png"
+      },
+      {
+        "from": "resources/fonts",
+        "to": "fonts",
+        "filter": [
+          "*.ttf",
+          "CREDITOS.md"
+        ]
       }
     ],
     "win": {

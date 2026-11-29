@@ -5,15 +5,16 @@ export type IcqStatus = 'online' | 'ffc' | 'away' | 'na' | 'occupied' | 'dnd' | 
 
 export type SoundId = 'message' | 'nudge' | 'online'
 
-/** Fonts for your own text. Like the rest, a local decoration: WhatsApp cannot carry a font. */
+/** Fonts for your own text. Like the rest, a local decoration: WhatsApp cannot carry a font.
+ *  Each one names a free look-alike so the choice is visible on Linux too. */
 export const CHAT_FONTS = {
   default: { label: 'Predeterminada', labelEn: 'Default', family: '' },
   tahoma: { label: 'Tahoma', labelEn: 'Tahoma', family: 'Tahoma' },
-  arial: { label: 'Arial', labelEn: 'Arial', family: 'Arial' },
-  verdana: { label: 'Verdana', labelEn: 'Verdana', family: 'Verdana' },
-  comic: { label: 'Comic Sans MS', labelEn: 'Comic Sans MS', family: "'Comic Sans MS'" },
-  times: { label: 'Times New Roman', labelEn: 'Times New Roman', family: "'Times New Roman'" },
-  courier: { label: 'Courier New', labelEn: 'Courier New', family: "'Courier New'" }
+  arial: { label: 'Arial', labelEn: 'Arial', family: "Arial, 'Liberation Sans'" },
+  verdana: { label: 'Verdana', labelEn: 'Verdana', family: "Verdana, 'DejaVu Sans'" },
+  comic: { label: 'Comic Sans MS', labelEn: 'Comic Sans MS', family: "'Comic Sans MS', 'Comic Neue', 'Comic Relief', cursive" },
+  times: { label: 'Times New Roman', labelEn: 'Times New Roman', family: "'Times New Roman', 'Liberation Serif', serif" },
+  courier: { label: 'Courier New', labelEn: 'Courier New', family: "'Courier New', 'Liberation Mono', monospace" }
 } as const
 export type ChatFont = keyof typeof CHAT_FONTS
 

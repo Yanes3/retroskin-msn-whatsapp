@@ -1,0 +1,12 @@
+/* Wine's free Tahoma (LGPL, resources/fonts): Linux rarely has Microsoft's, and without it
+   every skin falls back to Liberation Sans. A real Tahoma installed on the system still wins. */
+@font-face {
+  font-family: 'Tahoma';
+  src: local('Tahoma'), url('../../../resources/fonts/tahoma.ttf') format('truetype');
+  font-weight: 400;
+}
+@font-face {
+  font-family: 'Tahoma';
+  src: local('Tahoma Bold'), local('Tahoma-Bold'), url('../../../resources/fonts/tahomabd.ttf') format('truetype');
+  font-weight: 700;
+}

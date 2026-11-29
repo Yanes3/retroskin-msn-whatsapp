@@ -1,3 +1,4 @@
+import './styles/fonts.css'
 import './styles/toast.css'
 import { icqFlower, msnLogo } from '@shared/icons'
 

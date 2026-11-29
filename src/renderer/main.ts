@@ -1,3 +1,4 @@
+import './styles/fonts.css'
 import './styles/shell.css'
 import './styles/msn.css'
 import './styles/msn-dark.css'
