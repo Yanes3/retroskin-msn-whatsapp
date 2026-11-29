@@ -51,7 +51,11 @@ export const ICON = {
   send: /send|enviar/i,
   emoji: /smiley|emoji|sticker|emoticono/i,
   attach: /attach|adjuntar|plus|clip/i,
-  voice: /ptt|mic|voice|voz|grabar|record/i,
+  voice: /ptt|mic|mensaje de voz|voice message|grabar|record/i,
+  /** Header call buttons: video first, then any call (voice when it says so). */
+  video: /video/i,
+  call: /call|llamar|llamada|voz|voice|phone|tel[eé]fono/i,
+  voiceCall: /voz|voice|audio|phone|tel[eé]fono/i,
   group: /group/i
 }
 

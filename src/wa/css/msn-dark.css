@@ -231,3 +231,19 @@ html[data-skin='msn'][data-wm-dark='1'] #wm-chat-title {
   text-shadow: 1px 1px #050a18;
   border-left-color: #0f1d3d;
 }
+
+/* Conversation toolbar */
+html[data-skin='msn'][data-wm-dark='1'] #wm-convo-tools {
+  background: linear-gradient(180deg, #212c44, #1a2338 60%, #161e30);
+  border-bottom-color: var(--msn-line);
+}
+html[data-skin='msn'][data-wm-dark='1'] #wm-convo-tools button {
+  color: #c9d6ee;
+}
+html[data-skin='msn'][data-wm-dark='1'] #wm-convo-tools button:hover {
+  border-color: #4c6ea8;
+  background: linear-gradient(180deg, #2a3756, #20304d);
+}
+html[data-skin='msn'][data-wm-dark='1'] #wm-convo-tools button[aria-disabled='true'] {
+  color: #5d6b85;
+}

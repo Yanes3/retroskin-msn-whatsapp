@@ -7,7 +7,7 @@
 import { ipcRenderer } from 'electron'
 import { CHAT_FONTS, NUDGE_TEXT, type Settings, type SkinId, type WaState } from '@shared/types'
 import { WINKS, winkFor, type Wink } from '@shared/winks'
-import { icqFlower, msnLogo, nudgeIcon, samplePicture, smileyIcon, svgUrl, winkIcon } from '@shared/icons'
+import { activitiesIcon, filesIcon, gamesIcon, icqFlower, inviteIcon, msnLogo, nudgeIcon, samplePicture, smileyIcon, svgUrl, voiceIcon, webcamIcon, winkIcon } from '@shared/icons'
 import { sidebarProfile, sidebarFooter, sidebarTools } from '@shared/sidebar'
 import { buttonWithIcon, first, hasIcon, ICON, ONLINE_RE, PRE_PLAIN_RE, SEL, TYPING_RE } from '@wa/selectors'
 
@@ -90,6 +90,14 @@ function buildOverlay(): void {
       <div id="wm-login"><span class="wm-logo">${msnLogo(48)}</span>
         <div><b>Iniciar sesión</b><span>Escanea el código con WhatsApp en tu teléfono para iniciar sesión en Messenger.</span></div></div>
       <div id="wm-status"></div>
+      <nav id="wm-convo-tools" aria-label="Herramientas de la conversación">
+        <button data-wm-tool="invite" aria-disabled="true" title="Invitar a alguien a la conversación (WhatsApp no lo permite desde aquí)">${inviteIcon(24)}<span>Invitar</span></button>
+        <button data-wm-tool="files" title="Enviar archivos, fotos o documentos">${filesIcon(24)}<span>Enviar archivos</span></button>
+        <button data-wm-tool="voice" title="Llamada de voz">${voiceIcon(24)}<span>Voz</span></button>
+        <button data-wm-tool="webcam" title="Videollamada">${webcamIcon(24)}<span>Cámara web</span></button>
+        <button data-wm-tool="activities" aria-disabled="true" title="Actividades (no existen en WhatsApp)">${activitiesIcon(24)}<span>Actividades</span></button>
+        <button data-wm-tool="games" aria-disabled="true" title="Juegos (no existen en WhatsApp)">${gamesIcon(24)}<span>Juegos</span></button>
+      </nav>
       <div id="wm-bar">
         <button id="wm-font" data-wm-menu="font" title="Cambiar la fuente"><b>A</b> Fuente</button>
         <button id="wm-emoji" title="Emoticonos">${smileyIcon(16)}<span class="wm-caret">▾</span></button>
@@ -118,6 +126,10 @@ function buildOverlay(): void {
   part('wm-nudge')?.addEventListener('click', () => void sendNudge())
   part('wm-emoji')?.addEventListener('click', () => buttonWithIcon(document.querySelector(SEL.footer), ICON.emoji)?.click())
   part('wm-send')?.addEventListener('click', () => pressSend())
+  part('wm-convo-tools')?.addEventListener('click', (event) => {
+    const tool = (event.target as HTMLElement).closest<HTMLElement>('[data-wm-tool]')
+    if (tool) runTool(tool.dataset.wmTool ?? '')
+  })
   lastPics = { contact: '', own: '' }
 }
 
@@ -420,6 +432,48 @@ function contactPicture(): string {
 }
 
 /*
+ * MSN 7.5's conversation toolbar. Each button presses WhatsApp's own control (hidden in
+ * the header or the composer); Messenger features WhatsApp lacks stay greyed out.
+ */
+const headerButton = (kind: 'voice' | 'video'): HTMLElement | null =>
+  document.querySelector<HTMLElement>(`${SEL.header} [data-wm-header-btn="${kind}"]`) ??
+  (kind === 'video' ? null : document.querySelector<HTMLElement>(`${SEL.header} [data-wm-header-btn="call"]`))
+
+function runTool(tool: string): void {
+  if (tool === 'files') {
+    const attach = document.querySelector<HTMLElement>(`${SEL.footer} [data-wm-footer-btn="attach"]`)
+    if (attach) return attach.click()
+    return notice('Abre una conversación para enviar archivos.')
+  }
+  if (tool === 'voice' || tool === 'webcam') {
+    const button = headerButton(tool === 'voice' ? 'voice' : 'video') ?? headerButton('voice')
+    if (button) return button.click()
+    return notice('WhatsApp no permite llamar desde esta conversación.')
+  }
+  notice('Esta función de Messenger no existe en WhatsApp.')
+}
+
+/** Tag the header's call buttons: the toolbar uses them, the skin hides the originals. */
+function markHeader(): void {
+  const header = document.querySelector<HTMLElement>(SEL.header)
+  if (!header) return
+  let voice = false
+  let video = false
+  for (const button of header.querySelectorAll<HTMLElement>('button, [role="button"]')) {
+    const label = `${button.getAttribute('aria-label') ?? ''} ${button.getAttribute('title') ?? ''} ${[...button.querySelectorAll('svg title')].map((t) => t.textContent).join(' ')} ${button.querySelector('[data-icon]')?.getAttribute('data-icon') ?? ''}`
+    const kind = ICON.video.test(label) ? 'video' : ICON.call.test(label) ? (ICON.voiceCall.test(label) ? 'voice' : 'call') : ''
+    if (kind) {
+      setData(button, 'wmHeaderBtn', kind)
+      if (kind === 'video') video = true
+      else voice = true
+    } else if (button.dataset.wmHeaderBtn) delete button.dataset.wmHeaderBtn
+  }
+  const tools = part('wm-convo-tools')
+  tools?.querySelector('[data-wm-tool="voice"]')?.setAttribute('aria-disabled', String(!voice && !video))
+  tools?.querySelector('[data-wm-tool="webcam"]')?.setAttribute('aria-disabled', String(!video && !voice))
+}
+
+/*
  * The composer's own buttons (emoji, attach, send arrow, microphone) duplicate the MSN
  * toolbar and its Enviar button. While there is a text box they are tagged and hidden;
  * recording a voice note or selecting messages swaps the box out and they come back.
@@ -691,6 +745,7 @@ function tick(): void {
     syncProfilePicture()
     updateConversation()
     markFooter()
+    markHeader()
     watchChatList()
   }
   placeOverlay()

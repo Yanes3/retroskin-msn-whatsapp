@@ -426,3 +426,64 @@ html[data-skin='msn'] #pane-side [data-testid='cell-frame-title'] { font-size: 1
 html[data-skin='msn'] #pane-side [data-testid='cell-frame-secondary'] { font-size: 10px !important; }
 html[data-skin='msn'] #side header h2 { font-size: 0 !important; }
 html[data-skin='msn'] [data-testid='conversation-info-header-chat-title'] { font-size: 11px !important; }
+
+/* ------------------------------------- conversation toolbar (Messenger 7.5) */
+html[data-skin='msn'] { --wm-tools-h: 46px; }
+html[data-skin='msn'] #main[data-wm-chat-frame='1'] {
+  padding-top: calc(22px + var(--wm-tools-h)) !important;
+}
+html[data-skin='msn'] #wm-convo-tools {
+  display: none;
+  position: fixed;
+  top: calc(var(--wm-main-top) + 22px);
+  left: var(--wm-main-left);
+  width: var(--wm-main-width);
+  height: var(--wm-tools-h);
+  align-items: stretch;
+  gap: 2px;
+  padding: 2px 6px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #fbfdff, #e3edfb 60%, #d3e2f7);
+  border-bottom: 1px solid var(--msn-line);
+}
+html[data-skin='msn'] #wm-root.wm-chat #wm-convo-tools {
+  display: flex;
+}
+html[data-skin='msn'] #wm-convo-tools button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 58px;
+  padding: 1px 6px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: #1d3f75;
+  font: 11px Tahoma, Verdana, 'DejaVu Sans', sans-serif;
+  white-space: nowrap;
+}
+html[data-skin='msn'] #wm-convo-tools button:hover {
+  border-color: #7fa1d8;
+  background: linear-gradient(180deg, #fff, #e3edfb);
+}
+html[data-skin='msn'] #wm-convo-tools button:active {
+  background: linear-gradient(180deg, #d3e2f7, #fff);
+}
+html[data-skin='msn'] #wm-convo-tools button[aria-disabled='true'] {
+  color: #8a97ab;
+}
+html[data-skin='msn'] #wm-convo-tools button[aria-disabled='true'] svg {
+  filter: grayscale(1) opacity(0.55);
+}
+html[data-skin='msn'][data-wm-compact='1'] #wm-convo-tools button span {
+  display: none;
+}
+html[data-skin='msn'][data-wm-compact='1'] #wm-convo-tools button {
+  min-width: 34px;
+}
+/* The call buttons move to the toolbar. */
+html[data-skin='msn'] #main header [data-wm-header-btn] {
+  display: none !important;
+}

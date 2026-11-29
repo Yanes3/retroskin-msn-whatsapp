@@ -183,3 +183,58 @@ export function searchIcon(size = 16): string {
 export function settingsIcon(size = 16): string {
   return svg(size, '<rect x="2" y="2" width="12" height="12" fill="#ece9d8" stroke="#6b7788"/><path d="M4 5h8M4 8h8M4 11h8" stroke="#7e8791"/><rect x="5" y="4" width="2" height="2" fill="#3883c7"/><rect x="9" y="7" width="2" height="2" fill="#3883c7"/><rect x="6" y="10" width="2" height="2" fill="#3883c7"/>', '0 0 16 16')
 }
+
+/* ------------------------------------------- MSN 7.5 conversation toolbar */
+
+/** Invitar: a buddy with a green plus. */
+export function inviteIcon(size = 24): string {
+  return svg(size, buddyShape(1, 3, '#5ec245', '#2b7a1c', 0.95) + `<circle cx="25" cy="9" r="6" fill="#fff" stroke="#2b7a1c" stroke-width="1.3"/><path d="M25 5.5v7M21.5 9h7" stroke="#2b7a1c" stroke-width="2" stroke-linecap="round"/>`)
+}
+
+/** Enviar archivos: a folder with a page and a green arrow. */
+export function filesIcon(size = 24): string {
+  return svg(
+    size,
+    `<path d="M3 9h9l2 3h15v16H3z" fill="#f6c94c" stroke="#a6770c" stroke-width="1.3" stroke-linejoin="round"/>
+     <path d="M9 4h11l4 4v12H9z" fill="#fff" stroke="#6b7a90" stroke-width="1.2" stroke-linejoin="round"/>
+     <path d="M3 14h26v14H3z" fill="#ffd968" stroke="#a6770c" stroke-width="1.3" stroke-linejoin="round"/>
+     <path d="M18 17l6 4-6 4v-2.5h-6v-3h6z" fill="#3fae2a" stroke="#1f6e14" stroke-width="1" stroke-linejoin="round"/>`
+  )
+}
+
+/** Voz: a headset. */
+export function voiceIcon(size = 24): string {
+  return svg(
+    size,
+    `<path d="M6 18v-3a10 10 0 0 1 20 0v3" fill="none" stroke="#3a4a63" stroke-width="2.6" stroke-linecap="round"/>
+     <rect x="3" y="16" width="6" height="10" rx="2.5" fill="#4d8be0" stroke="#1d4f9e" stroke-width="1.2"/>
+     <rect x="23" y="16" width="6" height="10" rx="2.5" fill="#4d8be0" stroke="#1d4f9e" stroke-width="1.2"/>
+     <path d="M26 26q0 4-7 4" fill="none" stroke="#3a4a63" stroke-width="1.6"/><circle cx="18" cy="30" r="1.8" fill="#3a4a63"/>`
+  )
+}
+
+/** Cámara web: the round webcam on its stand. */
+export function webcamIcon(size = 24): string {
+  return svg(
+    size,
+    `<path d="M10 29h12l-3-5h-6z" fill="#9aa6b8" stroke="#4d5a6e" stroke-width="1.2" stroke-linejoin="round"/>
+     <circle cx="16" cy="13" r="10" fill="#e9eef6" stroke="#4d5a6e" stroke-width="1.4"/>
+     <circle cx="16" cy="13" r="5.5" fill="#2a3a55" stroke="#11203a" stroke-width="1"/>
+     <circle cx="14.2" cy="11.2" r="1.7" fill="#9cc4ff"/>`
+  )
+}
+
+/** Actividades: a gold star. */
+export function activitiesIcon(size = 24): string {
+  return svg(size, `<path d="M16 3l3.8 8 8.7 1-6.4 6 1.7 8.7L16 22.4 8.2 26.7 9.9 18 3.5 12l8.7-1z" fill="#ffcf33" stroke="#b07a00" stroke-width="1.4" stroke-linejoin="round"/>`)
+}
+
+/** Juegos: a red die. */
+export function gamesIcon(size = 24): string {
+  return svg(
+    size,
+    `<rect x="5" y="5" width="22" height="22" rx="4" fill="#e8463c" stroke="#94160f" stroke-width="1.4"/>
+     <circle cx="11" cy="11" r="2.2" fill="#fff"/><circle cx="21" cy="11" r="2.2" fill="#fff"/><circle cx="16" cy="16" r="2.2" fill="#fff"/>
+     <circle cx="11" cy="21" r="2.2" fill="#fff"/><circle cx="21" cy="21" r="2.2" fill="#fff"/>`
+  )
+}
