@@ -5,10 +5,20 @@ import { icqFlower, msnBuddy, msnLogo } from '@shared/icons'
 const esc = (text: string): string =>
   text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string)
 
+/*
+ * Tiling compositors on Linux (Hyprland, Omarchy) have no minimize, and they place and
+ * size windows themselves: there only the close button means anything.
+ */
+const tiling = navigator.userAgent.includes('Linux')
+
 const winButtons = (maximized: boolean): string => `
-  <div class="tbtns">
+  <div class="tbtns">${
+    tiling
+      ? ''
+      : `
     <button data-win="minimize" title="Minimizar"><i class="g-min"></i></button>
-    <button data-win="maximize" title="${maximized ? 'Restaurar' : 'Maximizar'}"><i class="${maximized ? 'g-restore' : 'g-max'}"></i></button>
+    <button data-win="maximize" title="${maximized ? 'Restaurar' : 'Maximizar'}"><i class="${maximized ? 'g-restore' : 'g-max'}"></i></button>`
+  }
     <button data-win="close" class="close" title="Cerrar"><i class="g-close"></i></button>
   </div>`
 

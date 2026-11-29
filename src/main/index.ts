@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   app,
@@ -274,6 +274,15 @@ function registerSidebarEvents(): void {
   ipcMain.on('wa:open-options', (event) => {
     if (event.sender === wa?.webContents) sendShell('dialog', 'options')
   })
+  // Ctrl+Shift+D in the view: page structure only (see diagnose() in the preload).
+  ipcMain.on('wa:diag', (event, report: unknown) => {
+    if (event.sender !== wa?.webContents) return
+    try {
+      writeFileSync(join(app.getPath('userData'), 'diag.json'), JSON.stringify(report, null, 2))
+    } catch {
+      // Nothing to report back: the preload already said it was saved.
+    }
+  })
 }
 
 /**
@@ -538,9 +547,12 @@ function serializeMenu(template: MenuItemConstructorOptions[]): SkinMenuItem[] {
 function popup(id: MenuId, x: number, y: number): void {
   if (!win) return
   const template = id === 'status' && settings().skin === 'icq' ? icqStatusItems() : buildMenu(id)
+  // The menu bar sits a couple of pixels above WhatsApp's view (the frame's border), so
+  // its menus are asked for just above it: they still open at the top of the view. The
+  // native menu is a GTK one on Linux, unstyled and unreliable on Wayland compositors.
   const inView =
     wa && waVisible && waState === 'ready' && settings().skin !== 'off' &&
-    x >= contentRect.x && x < contentRect.x + contentRect.width && y >= contentRect.y - 1 && y < contentRect.y + contentRect.height
+    x >= contentRect.x && x < contentRect.x + contentRect.width && y >= contentRect.y - 8 && y < contentRect.y + contentRect.height
   if (inView && wa) {
     menuActions = new Map()
     const zoom = wa.webContents.getZoomFactor()
