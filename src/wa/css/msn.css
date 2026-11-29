@@ -438,7 +438,7 @@ html[data-skin='msn'] ::-webkit-scrollbar-thumb {
    scroll position, height and row offsets all live in the same zoomed space, so the rows
    WhatsApp draws still match what is on screen. Text and icons are scaled back up.
 */
-/* The view is already at 90 % (ZOOM in main/index.ts): sizes below compensate for both. */
+/* The view is zoomed (ZOOM in main/index.ts, 125 % for MSN): sizes below are before it. */
 html[data-skin='msn'] { --wm-list-zoom: 0.8; --wm-list-text: 14.5px; --wm-list-small: 13px; }
 html[data-skin='msn'] #pane-side {
   zoom: var(--wm-list-zoom);

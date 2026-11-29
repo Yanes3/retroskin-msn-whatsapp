@@ -108,7 +108,7 @@ html[data-skin='msn'] .wm-profile-picture {
 html[data-skin='msn'] .wm-profile-picture img {
   border-radius: 3px;
 }
-/* Legible at the view's 90 % zoom: the sidebar's own text is set a size up. */
+/* The sidebar's own text, a size up from the rest of the chrome. */
 html[data-skin='msn'] #wm-profile,
 html[data-skin='msn'] #wm-side-footer {
   font-size: 12.5px;
