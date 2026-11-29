@@ -48,8 +48,10 @@ export const SEL = {
 
 /** WhatsApp names its icons in the SVG <title>. */
 export const ICON = {
-  send: /send/i,
-  emoji: /smiley|emoji|sticker/i,
+  send: /send|enviar/i,
+  emoji: /smiley|emoji|sticker|emoticono/i,
+  attach: /attach|adjuntar|plus|clip/i,
+  voice: /ptt|mic|voice|voz|grabar|record/i,
   group: /group/i
 }
 

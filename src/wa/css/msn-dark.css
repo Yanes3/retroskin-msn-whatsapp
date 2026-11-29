@@ -50,6 +50,14 @@ html[data-skin='msn'][data-wm-dark='1'] #wm-bar button:hover {
   border-color: #4c6ea8;
   background: linear-gradient(180deg, #2a3756, #20304d);
 }
+html[data-skin='msn'][data-wm-dark='1'] [data-testid='icon-unread-count'] {
+  background: linear-gradient(180deg, #3d6bc0, #1f4690) !important;
+  box-shadow: inset 0 0 0 1px #4c7fd0;
+}
+html[data-skin='msn'][data-wm-dark='1'] #wm-send:hover {
+  border-color: #6d9be6 !important;
+  background: linear-gradient(180deg, #4877cc, #3060b3 50%, #2652a0 51%, #3466c0) !important;
+}
 html[data-skin='msn'][data-wm-dark='1'] #wm-send {
   color: #fff !important;
   border-color: #4c7fd0 !important;

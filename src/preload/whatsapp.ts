@@ -95,9 +95,8 @@ function buildOverlay(): void {
         <button id="wm-emoji" title="Emoticonos">${smileyIcon(16)}<span class="wm-caret">▾</span></button>
         <button id="wm-nudge" title="Enviar un zumbido (Ctrl+G)">${nudgeIcon(16)} Zumbido</button>
         <button id="wm-winks" data-wm-menu="winks" title="Enviar un guiño">${winkIcon(16)} Guiños</button>
-        <span class="wm-grow"></span>
-        <button id="wm-send" title="Enviar (Enter)">Enviar</button>
       </div>
+      <button id="wm-send" class="wm-msn-send" title="Enviar (Enter)">Enviar</button>
       <img id="wm-pic-contact" alt="" /><img id="wm-pic-own" alt="" />`
   } else {
     overlay.innerHTML = `
@@ -210,6 +209,7 @@ function placeOverlay(): void {
   // Selecting messages empties the footer and lays WhatsApp's forward/delete bar across the
   // whole pane, under the own picture: the picture steps aside while that bar is up.
   overlay.classList.toggle('wm-selecting', visible && !footer?.firstElementChild && !composer())
+  overlay.classList.toggle('wm-nocompose', visible && !composer())
   if (main) setData(main, 'wmChatFrame', visible && skin() !== 'off' ? '1' : '0')
   const vars: Record<string, number> = {}
   if (sideVisible && sideRect) Object.assign(vars, {
@@ -223,7 +223,7 @@ function placeOverlay(): void {
     setData(html(), 'wmCompact', m.width < 520 ? '1' : '0')
     Object.assign(vars, {
       'main-top': m.top, 'main-left': m.left, 'main-width': m.width, 'main-bottom': m.bottom,
-      'footer-top': f.top, 'footer-left': f.left, 'footer-width': f.width,
+      'footer-top': f.top, 'footer-left': f.left, 'footer-width': f.width, 'footer-height': f.height,
       'header-bottom': header ? header.getBoundingClientRect().bottom : m.top
     })
     const title = part('wm-chat-title')
@@ -417,6 +417,31 @@ function contactPicture(): string {
   if (img) return img.src
   const image = avatar.querySelector<SVGImageElement>('image')
   return image?.href.baseVal || image?.getAttribute('xlink:href') || ''
+}
+
+/*
+ * The composer's own buttons (emoji, attach, send arrow, microphone) duplicate the MSN
+ * toolbar and its Enviar button. While there is a text box they are tagged and hidden;
+ * recording a voice note or selecting messages swaps the box out and they come back.
+ * Hidden buttons are still clicked by the toolbar, so every function keeps working.
+ */
+const FOOTER_BUTTONS: [string, RegExp][] = [
+  ['send', ICON.send],
+  ['emoji', ICON.emoji],
+  ['attach', ICON.attach],
+  ['voice', ICON.voice]
+]
+function markFooter(): void {
+  const footer = document.querySelector<HTMLElement>(SEL.footer)
+  if (!footer) return
+  setData(footer, 'wmComposing', composer() ? '1' : '0')
+  for (const button of footer.querySelectorAll<HTMLElement>('button, [role="button"]')) {
+    if (button.closest('[contenteditable]')) continue
+    const label = `${button.getAttribute('aria-label') ?? ''} ${[...button.querySelectorAll('svg title')].map((t) => t.textContent).join(' ')} ${button.querySelector('[data-icon]')?.getAttribute('data-icon') ?? ''}`
+    const kind = FOOTER_BUTTONS.find(([, re]) => re.test(label))?.[0]
+    if (kind) setData(button, 'wmFooterBtn', kind)
+    else if (button.dataset.wmFooterBtn) delete button.dataset.wmFooterBtn
+  }
 }
 
 /* --------------------------------------------------------------- chat list */
@@ -665,6 +690,7 @@ function tick(): void {
     syncSidebar()
     syncProfilePicture()
     updateConversation()
+    markFooter()
     watchChatList()
   }
   placeOverlay()

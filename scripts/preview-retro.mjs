@@ -24,7 +24,8 @@ const settings = {
   toasts: false,
   alwaysOnTop: false,
   winks: true,
-  chatFont: 'default'
+  chatFont: 'default',
+  msnDark: false
 }
 
 /* ------------------------------------------------- stand-in for 'electron' */
@@ -51,6 +52,10 @@ window.addEventListener('message', (e) => {
   if (e.origin !== location.origin) return
   if (e.data.skin) {
     settings = { ...settings, skin: e.data.skin }
+    emit()
+  }
+  if (e.data.action === 'dark') {
+    settings = { ...settings, msnDark: e.data.dark }
     emit()
   }
   if (e.data.action === 'chat') {
@@ -87,6 +92,8 @@ let frame
 
 function render() {
   document.body.dataset.skin = settings.skin
+  if (settings.skin === 'msn' && settings.msnDark) document.body.dataset.dark = '1'
+  else delete document.body.dataset.dark
   document.getElementById('root').innerHTML = chrome[settings.skin](settings, false)
   if (!frame) {
     frame = document.createElement('iframe')
@@ -127,6 +134,11 @@ document.getElementById('compact').onclick = () => {
   compact = !compact
   stage.style.width = compact ? '720px' : '1040px'
 }
+document.getElementById('dark').onclick = () => {
+  settings.msnDark = !settings.msnDark
+  render()
+  post({ action: 'dark', dark: settings.msnDark })
+}
 document.getElementById('chat').onclick = () => post({ action: 'chat' })
 document.getElementById('font').onclick = () => post({ action: 'font' })
 document.getElementById('wink-in').onclick = () => post({ action: 'wink', dir: 'in', emoji: '💋' })
@@ -148,9 +160,11 @@ const outer = `<!doctype html>
 <html>
 <meta charset="utf-8">
 <title>Revisión retro — datos ficticios</title>
+<link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/src/renderer/styles/shell.css">
 <link rel="stylesheet" href="/src/renderer/styles/msn.css">
 <link rel="stylesheet" href="/src/renderer/styles/icq.css">
+<link rel="stylesheet" href="/src/renderer/styles/msn-dark.css">
 <style>
   body { background: #596575; overflow: auto; padding: 16px; height: auto; }
   #controls { color: white; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
@@ -164,6 +178,7 @@ const outer = `<!doctype html>
   <button data-skin="msn">MSN</button>
   <button data-skin="icq">ICQ</button>
   <button data-skin="off">Original</button>
+  <button id="dark">Oscuro</button>
   <button id="compact">Ancho compacto</button>
   <button id="chat">Abrir/cerrar chat</button>
   <button id="composer">Editor multilínea</button>
@@ -260,10 +275,13 @@ const wa = `<!doctype html>
 <meta charset="utf-8">
 <title>WhatsApp simulado</title>
 <style>${waStyle}</style>
+<link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/src/wa/css/base.css">
 <link rel="stylesheet" href="/src/wa/css/chrome.css">
 <link rel="stylesheet" href="/src/wa/css/msn.css">
 <link rel="stylesheet" href="/src/wa/css/icq.css">
+<link rel="stylesheet" href="/src/wa/css/msn-dark.css">
+<link rel="stylesheet" href="/src/wa/css/msn-photos.css">
 <link rel="stylesheet" href="/src/wa/css/winks.css">
 <script type="module">
   import { iconCssVars } from '/src/shared/icons.ts'
@@ -290,16 +308,21 @@ const wa = `<!doctype html>
           <span>en línea</span>
         </div>
       </div>
-      <button title="Opciones de conversación">⋮</button>
+      <div>
+        <button aria-label="Videollamada"><svg width="14" height="14"><title>video-call</title><rect x="1" y="3" width="9" height="8" fill="#6c83a4"/></svg></button>
+        <button aria-label="Llamada de voz"><svg width="14" height="14"><title>voice-call</title><circle cx="7" cy="7" r="5" fill="#6c83a4"/></svg></button>
+        <button title="Opciones de conversación">⋮</button>
+      </div>
     </header>
     <div data-testid="conversation-background">${messages}</div>
     <footer>
+      <button aria-label="Adjuntar"><svg width="14" height="14"><title>plus-rounded</title><path d="M7 1v12M1 7h12" stroke="#6c83a4" stroke-width="2"/></svg></button>
       <button title="Emoticonos"><svg width="14" height="14"><title>smiley</title><circle cx="7" cy="7" r="6" fill="#f6bf33"/></svg></button>
-      <button title="Adjuntar">＋</button>
       <div contenteditable="true" role="textbox" aria-label="Mensaje ficticio" data-testid="conversation-compose-box-input"></div>
       <button aria-label="Enviar mensaje" onclick="parent.postMessage({ kind: 'event', name: 'demo:send' }, location.origin)">
         <svg width="14" height="14"><title>send</title><path d="M0 0 L14 7 L0 14Z" fill="#6c83a4"/></svg>
       </button>
+      <button aria-label="Mensaje de voz"><svg width="14" height="14"><title>ptt</title><rect x="5" y="1" width="4" height="9" rx="2" fill="#6c83a4"/></svg></button>
     </footer>
   </main>
 </div>
@@ -336,7 +359,8 @@ const pages = {
   '/': ['text/html; charset=utf-8', outer],
   '/wa': ['text/html; charset=utf-8', wa],
   '/mock-electron.js': ['text/javascript', mockElectron],
-  '/avatar.svg': ['image/svg+xml', avatarSvg]
+  '/avatar.svg': ['image/svg+xml', avatarSvg],
+  '/fonts.css': ['text/css', "@font-face{font-family:'Tahoma';font-weight:400;src:url(/fonts/tahoma.ttf)}@font-face{font-family:'Tahoma';font-weight:700;src:url(/fonts/tahomabd.ttf)}"]
 }
 
 const server = http.createServer(async (req, res) => {
@@ -346,6 +370,10 @@ const server = http.createServer(async (req, res) => {
     if (pages[route]) {
       res.setHeader('Content-Type', pages[route][0])
       return res.end(pages[route][1])
+    }
+    if (/^\/fonts\/tahoma(bd)?\.ttf$/.test(route)) {
+      res.setHeader('Content-Type', 'font/ttf')
+      return res.end(await fs.readFile(path.join(root, 'resources', route)))
     }
     if (!route.startsWith('/src/')) {
       res.writeHead(404)

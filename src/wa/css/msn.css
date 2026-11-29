@@ -128,16 +128,42 @@ html[data-skin='msn'] #wm-pic-contact {
 html[data-skin='msn'] #wm-pic-own {
   top: calc(var(--wm-main-bottom) - 110px);
 }
-html[data-skin='msn'] #wm-bar .wm-grow {
-  flex: 1;
+/* Enviar: a tall button beside the text box, as in Messenger 7.5. */
+html[data-skin='msn'] #wm-send.wm-msn-send {
+  display: none;
+  position: fixed;
+  left: calc(var(--wm-footer-left) + var(--wm-footer-width) - 82px);
+  top: calc(var(--wm-footer-top) + 6px);
+  width: 74px;
+  height: max(28px, calc(var(--wm-footer-height) - 12px));
+  max-height: 64px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid #5b87cf;
+  border-radius: 3px;
+  color: #000;
+  background: linear-gradient(180deg, #fff, #dce8fa 50%, #c3d7f5 51%, #e3eefc);
+  font: bold 11px Tahoma, Verdana, 'DejaVu Sans', sans-serif;
+  cursor: default;
 }
-html[data-skin='msn'] #wm-send {
-  height: 24px !important;
-  padding: 0 16px !important;
-  border: 1px solid #5b87cf !important;
-  border-radius: 3px !important;
-  background: linear-gradient(180deg, #fff, #dce8fa 50%, #c3d7f5 51%, #e3eefc) !important;
-  font-weight: bold;
+html[data-skin='msn'] #wm-send.wm-msn-send:hover {
+  border-color: #2f64bf;
+  background: linear-gradient(180deg, #fff, #e6effc 50%, #cfe0f8 51%, #eef4fd);
+}
+html[data-skin='msn'] #wm-send.wm-msn-send:active {
+  background: linear-gradient(180deg, #c3d7f5, #dce8fa);
+}
+/* Only while there is a text box: recording a voice note or selecting messages hides it. */
+html[data-skin='msn'] #wm-root.wm-chat:not(.wm-nocompose) #wm-send.wm-msn-send {
+  display: flex;
+}
+/* WhatsApp's own composer buttons are replaced by the toolbar and Enviar. */
+html[data-skin='msn'] #main footer[data-wm-composing='1'] [data-wm-footer-btn] {
+  display: none !important;
+}
+html[data-skin='msn'] #main footer[data-wm-composing='1'] {
+  padding-right: 86px !important;
 }
 
 /* =================================================================== app */
@@ -244,14 +270,20 @@ html[data-skin='msn'] #pane-side [data-testid='cell-frame-secondary'],
 html[data-skin='msn'] #pane-side [data-testid='cell-frame-secondary'] span {
   color: #6d7f9c !important;
 }
+/* Unread: a small, steady counter (Messenger had none; it marked the contact in bold). */
 html[data-skin='msn'] [data-testid='icon-unread-count'] {
-  background: linear-gradient(180deg, #ffd56b, #ff9b1a) !important;
-  color: #5a2a00 !important;
-  box-shadow: inset 0 0 0 1px #c56b00;
-  animation: wm-msn-flash 1s steps(2) infinite;
-}
-@keyframes wm-msn-flash {
-  50% { filter: brightness(1.3); }
+  min-width: 16px !important;
+  height: 16px !important;
+  padding: 0 4px !important;
+  border-radius: 3px !important;
+  background: linear-gradient(180deg, #5d9cf0, #1f5fc8) !important;
+  color: #fff !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 16px !important;
+  font: bold 10px/16px Tahoma, Verdana, 'DejaVu Sans', sans-serif !important;
+  box-shadow: inset 0 0 0 1px #164a9e;
 }
 
 /* ========================================================= conversation */
@@ -310,7 +342,12 @@ html[data-skin='msn'] [data-wm-msg] [data-testid='msg-container'] {
 html[data-skin='msn'] [data-wm-msg] :is([data-testid='selectable-text'], .selectable-text) {
   color: #000 !important;
 }
+/* Messenger never printed a time or delivery ticks on each line: they appear on hover. */
 html[data-skin='msn'] [data-wm-msg] [data-testid='msg-meta'] {
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+html[data-skin='msn'] [data-wm-msg]:hover [data-testid='msg-meta'] {
   opacity: 0.6;
 }
 html[data-skin='msn'] [data-wm-first='1']::before {
