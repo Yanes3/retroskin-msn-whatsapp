@@ -202,12 +202,13 @@ const contacts = [
   ['Diego', 'Gracias']
 ]
 
-const rows = contacts
+const many = [...contacts, ...Array.from({ length: 34 }, (_, i) => ['Contacto ' + (i + 7), 'Mensaje de prueba ' + (i + 7)])]
+const rows = many
   .map(([name, preview], i) => {
     const avatar = i === 2 ? '<svg><title>group</title></svg>' : '<img alt="" src="/avatar.svg">'
     const unread = i === 1 ? '<span data-testid="icon-unread-count" aria-label="2">2</span>' : ''
     return `
-      <div role="row"><div data-testid="cell-frame-container">
+      <div role="row" style="position:absolute;left:0;right:0;height:72px;transform:translateY(${i * 72}px)" data-i="${i}"><div data-testid="cell-frame-container">
         <div><div class="avatar">${avatar}</div></div>
         <div>
           <div data-testid="cell-frame-title"><span title="${name}">${name}</span></div>
@@ -251,7 +252,7 @@ const waStyle = `
   [data-testid="chat-list-search-container"] > div { padding: 4px; background: #eee; }
   input { width: 100%; border: 0; background: transparent; font: 12px Arial; }
   #pane-side { flex: 1; min-height: 0; overflow: auto; }
-  [data-testid="cell-frame-container"] { min-height: 60px; display: flex; align-items: center; padding: 6px 10px; gap: 8px; border-bottom: 1px solid #ddd; }
+  [data-testid="cell-frame-container"] { height: 72px; display: flex; align-items: center; padding: 6px 10px; gap: 8px; border-bottom: 1px solid #ddd; }
   .avatar { width: 36px; height: 36px; }
   .avatar img { width: 100%; height: 100%; }
   [data-testid="cell-frame-secondary"] { color: #777; margin-top: 4px; font-size: 11px; }
@@ -297,7 +298,18 @@ const wa = `<!doctype html>
     <div data-testid="chat-list-search-container">
       <div><input role="textbox" placeholder="Buscar o empezar un chat"></div>
     </div>
-    <div id="pane-side"><div data-testid="chat-list">${rows}</div></div>
+    <div id="pane-side"><div data-testid="chat-list" style="position:relative;height:${many.length * 72}px">${rows}</div></div>
+    <script>
+      // Like WhatsApp: only the rows in view exist, placed by scrollTop / 72.
+      const pane = document.getElementById('pane-side')
+      const all = [...pane.querySelectorAll('[role=row]')]
+      const virt = () => {
+        const first = Math.floor(pane.scrollTop / 72) - 2, last = Math.ceil((pane.scrollTop + pane.clientHeight) / 72) + 2
+        all.forEach((row, i) => { row.style.display = i >= first && i <= last ? '' : 'none' })
+        window.__virt = { first, last, scrollTop: pane.scrollTop, clientHeight: pane.clientHeight }
+      }
+      pane.addEventListener('scroll', virt); new ResizeObserver(virt).observe(pane); virt()
+    </script>
   </aside>
   <main id="main">
     <header data-testid="conversation-header">

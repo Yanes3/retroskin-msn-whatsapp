@@ -422,8 +422,38 @@ html[data-skin='msn'] ::-webkit-scrollbar-thumb {
   border-radius: 3px !important;
 }
 
-html[data-skin='msn'] #pane-side [data-testid='cell-frame-title'] { font-size: 11px !important; }
-html[data-skin='msn'] #pane-side [data-testid='cell-frame-secondary'] { font-size: 10px !important; }
+/*
+   Dense Messenger-style list. WhatsApp places each row at a fixed height (it virtualizes
+   the list), so row heights cannot change. The whole scroller is zoomed out instead: its
+   scroll position, height and row offsets all live in the same zoomed space, so the rows
+   WhatsApp draws still match what is on screen. Text and icons are scaled back up.
+*/
+html[data-skin='msn'] { --wm-list-zoom: 0.56; }
+html[data-skin='msn'] #pane-side {
+  zoom: var(--wm-list-zoom);
+}
+html[data-skin='msn'] #pane-side [role='row'] :is(span, div) {
+  font-size: calc(10px / var(--wm-list-zoom)) !important;
+  line-height: 1.25 !important;
+}
+html[data-skin='msn'] #pane-side [data-testid='cell-frame-title'],
+html[data-skin='msn'] #pane-side [data-testid='cell-frame-title'] span {
+  font-size: calc(11px / var(--wm-list-zoom)) !important;
+}
+html[data-skin='msn'] #pane-side [data-wm-role='avatar'] {
+  background-size: calc(16px / var(--wm-list-zoom)) !important;
+}
+html[data-skin='msn'] #pane-side [data-testid='icon-unread-count'],
+html[data-skin='msn'] #pane-side [role='row'] [data-testid='icon-unread-count'] {
+  min-width: calc(16px / var(--wm-list-zoom)) !important;
+  height: calc(16px / var(--wm-list-zoom)) !important;
+  padding: 0 calc(4px / var(--wm-list-zoom)) !important;
+  border-radius: calc(3px / var(--wm-list-zoom)) !important;
+  font: bold calc(10px / var(--wm-list-zoom)) / calc(16px / var(--wm-list-zoom)) Tahoma, Verdana, 'DejaVu Sans', sans-serif !important;
+}
+html[data-skin='msn'] #pane-side [data-testid='cell-frame-container'] {
+  padding-left: calc(6px / var(--wm-list-zoom)) !important;
+}
 html[data-skin='msn'] #side header h2 { font-size: 0 !important; }
 html[data-skin='msn'] [data-testid='conversation-info-header-chat-title'] { font-size: 11px !important; }
 
