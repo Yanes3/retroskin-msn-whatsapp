@@ -133,15 +133,23 @@ html[data-skin='icq'] header[data-testid='chatlist-header'] h2::before {
   padding-left: 20px;
   background: var(--wm-icq-contact) left center / 16px no-repeat;
 }
+/* The bevel goes on the button itself: WhatsApp paints its new-chat (+) button green,
+   and a bevel on its inner box left that green showing above and below. */
 html[data-skin='icq'] header[data-testid='chatlist-header'] button {
   color: #000 !important;
   border-radius: 0 !important;
-}
-html[data-skin='icq'] header[data-testid='chatlist-header'] button > * {
+  border: 0 !important;
   background: var(--icq-face) !important;
   box-shadow: var(--icq-bevel-out) !important;
+}
+html[data-skin='icq'] header[data-testid='chatlist-header'] button:active {
+  box-shadow: var(--icq-bevel-in) !important;
+}
+html[data-skin='icq'] header[data-testid='chatlist-header'] button * {
+  background: transparent !important;
+  box-shadow: none !important;
   border-radius: 0 !important;
-  color: #000 !important;
+  color: inherit !important;
 }
 
 /* Search */

@@ -107,7 +107,7 @@ const applyTheme = (s: Settings): void => {
   nativeTheme.themeSource = s.skin === 'off' ? 'system' : isDark(s) ? 'dark' : 'light'
 }
 
-/** The originals were dense 8-pt UIs; WhatsApp is shrunk a bit to match. */
+/** One size for every skin: 115 %, legible on a 1080p screen. */
 const ZOOM: Record<SkinId, number> = { msn: 1.15, icq: 1.15, off: 1.15 }
 const applyZoom = (): void => wa?.webContents.setZoomFactor(ZOOM[settings().skin])
 
