@@ -32,6 +32,8 @@ export interface Settings {
   /** Play single-emoji messages as big winks over the conversation. */
   winks: boolean
   chatFont: ChatFont
+  /** Dark variant of the MSN skin (local addition). */
+  msnDark: boolean
 }
 
 /** What the WhatsApp page looks like right now. */

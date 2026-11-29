@@ -1,0 +1,225 @@
+/* =====================================================================
+   MSN Messenger 7.5 skin, dark variant (local addition).
+   Same hooks as msn.css, one extra attribute: html[data-wm-dark='1'].
+   ===================================================================== */
+html[data-skin='msn'][data-wm-dark='1'] {
+  --msn-blue: #8fb0e8;
+  --msn-line: #2e3a52;
+  --msn-light: #1a2233;
+  --wmd-bg: #111725;
+  --wmd-panel: #161d2c;
+  --wmd-raised: #1c2436;
+  --wmd-text: #e3e8f2;
+  --wmd-muted: #8a9ab5;
+  --wmd-hover: #1f2a40;
+  --wmd-select: #23365a;
+  color-scheme: dark;
+}
+
+/* ------------------------------------------------------------- login (QR) */
+html[data-skin='msn'][data-wm-dark='1'][data-wm-state='login'] #app {
+  background: linear-gradient(180deg, #111725 0%, #152039 55%, #1b2b4d 100%) !important;
+}
+/* The QR must stay dark-on-white to scan, so the card keeps a white face. */
+html[data-skin='msn'][data-wm-dark='1'] [data-wm-role='login-card'] {
+  border-color: #3b4c6e !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5) !important;
+}
+html[data-skin='msn'][data-wm-dark='1'] #wm-login {
+  color: var(--wmd-text);
+  background: linear-gradient(180deg, #1f2a40, #172036);
+  border-color: #3b4c6e;
+}
+
+/* ------------------------------------------------------- toolbar & status */
+html[data-skin='msn'][data-wm-dark='1'] #wm-status {
+  color: var(--wmd-muted);
+  background: var(--wmd-bg);
+  border-top-color: var(--msn-line);
+}
+html[data-skin='msn'][data-wm-dark='1'] #wm-bar {
+  background: linear-gradient(180deg, #1f2940, #172034);
+}
+html[data-skin='msn'][data-wm-dark='1'] #wm-bar button {
+  color: var(--wmd-text);
+}
+html[data-skin='msn'][data-wm-dark='1'] #wm-bar button svg {
+  filter: brightness(1.15);
+}
+html[data-skin='msn'][data-wm-dark='1'] #wm-bar button:hover {
+  border-color: #4c6ea8;
+  background: linear-gradient(180deg, #2a3756, #20304d);
+}
+html[data-skin='msn'][data-wm-dark='1'] #wm-send {
+  color: #fff !important;
+  border-color: #4c7fd0 !important;
+  background: linear-gradient(180deg, #3d6bc0, #2a54a3 50%, #1f4690 51%, #2c5bb0) !important;
+}
+
+/* ------------------------------------------------- display pictures (right) */
+html[data-skin='msn'][data-wm-dark='1'] #main {
+  background: var(--wmd-bg) !important;
+}
+html[data-skin='msn'][data-wm-dark='1'] #wm-pic-contact,
+html[data-skin='msn'][data-wm-dark='1'] #wm-pic-own {
+  background: var(--wmd-raised);
+  border-color: #3b4c6e;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+/* =================================================================== app */
+html[data-skin='msn'][data-wm-dark='1'] [data-testid='wa-web-main-screen'],
+html[data-skin='msn'][data-wm-dark='1'] [data-testid='wa-web-main-screen'] > div,
+html[data-skin='msn'][data-wm-dark='1'] #side,
+html[data-skin='msn'][data-wm-dark='1'] #side > div {
+  background-color: var(--wmd-panel) !important;
+}
+html[data-skin='msn'][data-wm-dark='1'] header[data-testid='chatlist-header']:has([data-testid='navbar-primary-section']) {
+  background: linear-gradient(90deg, #162a4f, #1a2233) !important;
+}
+html[data-skin='msn'][data-wm-dark='1'] header[data-testid='chatlist-header']:has([data-testid='wa-wordmark']) {
+  background: linear-gradient(180deg, #1f2940, #172034) !important;
+}
+html[data-skin='msn'][data-wm-dark='1'] [data-testid='chat-list-search-container'] > div {
+  background: var(--wmd-bg) !important;
+}
+html[data-skin='msn'][data-wm-dark='1'] [data-testid='chat-list-search-container'] input {
+  color: var(--wmd-text) !important;
+}
+
+/* Filter chips */
+html[data-skin='msn'][data-wm-dark='1'] #side [role='tablist'] button {
+  background: linear-gradient(180deg, #232e45, #1b2438) !important;
+  color: var(--wmd-text) !important;
+}
+html[data-skin='msn'][data-wm-dark='1'] #side [role='tablist'] button[aria-selected='true'] {
+  background: linear-gradient(180deg, #3d6bc0, #1f4690) !important;
+  border-color: #3d6bc0 !important;
+  color: #fff !important;
+}
+
+/* Contact rows */
+html[data-skin='msn'][data-wm-dark='1'] #pane-side [role='row']:hover [data-testid='cell-frame-container'] {
+  background: var(--wmd-hover) !important;
+}
+html[data-skin='msn'][data-wm-dark='1'] #pane-side [role='row']:has([aria-selected='true']) [data-testid='cell-frame-container'] {
+  background: var(--wmd-select) !important;
+  box-shadow: inset 0 0 0 1px #3d5f99;
+}
+html[data-skin='msn'][data-wm-dark='1'] #pane-side [data-testid='cell-frame-title'] span[title] {
+  color: var(--wmd-text) !important;
+}
+html[data-skin='msn'][data-wm-dark='1'] #pane-side [data-testid='cell-frame-secondary'],
+html[data-skin='msn'][data-wm-dark='1'] #pane-side [data-testid='cell-frame-secondary'] span {
+  color: var(--wmd-muted) !important;
+}
+
+/* ========================================================= conversation */
+html[data-skin='msn'][data-wm-dark='1'] #main [data-testid^='conversation-background'] {
+  background: var(--wmd-bg) !important;
+}
+html[data-skin='msn'][data-wm-dark='1'] [data-testid='conversation-header'] {
+  background: linear-gradient(180deg, #1f2940, #172034) !important;
+}
+html[data-skin='msn'][data-wm-dark='1'] [data-testid='conversation-info-header-chat-title']::before {
+  color: var(--wmd-muted);
+}
+html[data-skin='msn'][data-wm-dark='1'] [data-testid='conversation-info-header-chat-title'] {
+  color: var(--wmd-text) !important;
+}
+html[data-skin='msn'][data-wm-dark='1'] [data-wm-msg] :is([data-testid='selectable-text'], .selectable-text) {
+  color: var(--wmd-text) !important;
+}
+html[data-skin='msn'][data-wm-dark='1'] [data-wm-msg] [data-testid='msg-meta'],
+html[data-skin='msn'][data-wm-dark='1'] [data-wm-msg] [data-testid='msg-meta'] * {
+  color: var(--wmd-muted) !important;
+}
+html[data-skin='msn'][data-wm-dark='1'] [data-wm-first='1']::before,
+html[data-skin='msn'][data-wm-dark='1'] [data-wm-msg] [data-testid='author'] {
+  color: var(--wmd-muted) !important;
+}
+html[data-skin='msn'][data-wm-dark='1'] [data-wm-system]:not(:has([data-testid='msg-container'])) * {
+  color: #7383a0 !important;
+}
+html[data-skin='msn'][data-wm-dark='1'] [data-wm-nudge='1']::after {
+  color: #c3cde0;
+  border-color: #3b4c6e;
+}
+/* Quoted replies and link previews inside messages */
+html[data-skin='msn'][data-wm-dark='1'] [data-wm-msg] [aria-label][role='button'] > div:has(> span),
+html[data-skin='msn'][data-wm-dark='1'] [data-wm-msg] [data-testid='quoted-message'] {
+  background: var(--wmd-raised) !important;
+}
+
+/* Composer */
+html[data-skin='msn'][data-wm-dark='1'] #main footer,
+html[data-skin='msn'][data-wm-dark='1'] #main footer > div {
+  background: var(--wmd-bg) !important;
+}
+html[data-skin='msn'][data-wm-dark='1'] [data-testid='compose-box'] > span > div > div > div {
+  background: var(--wmd-panel) !important;
+  border-color: #3b4c6e !important;
+}
+html[data-skin='msn'][data-wm-dark='1'] [data-testid='compose-box'] [contenteditable] {
+  color: var(--wmd-text) !important;
+  caret-color: #8fb0e8;
+}
+
+/* Scrollbars */
+html[data-skin='msn'][data-wm-dark='1'] ::-webkit-scrollbar-track {
+  background: #131a28 !important;
+}
+html[data-skin='msn'][data-wm-dark='1'] ::-webkit-scrollbar-thumb {
+  background: linear-gradient(90deg, #2c3c5e, #273654 50%, #22304b) !important;
+  border-color: #3b4c6e !important;
+}
+
+/* ------------------------------------------- own chrome (profile, footer) */
+html[data-skin='msn'][data-wm-dark='1'] #wm-profile {
+  color: var(--wmd-text);
+  background: linear-gradient(#1f2940, #162036);
+  border-bottom-color: var(--msn-line);
+}
+html[data-skin='msn'][data-wm-dark='1'] .wm-profile-picture {
+  background: var(--wmd-raised);
+  border-color: #3b4c6e;
+}
+html[data-skin='msn'][data-wm-dark='1'] .wm-profile-line button,
+html[data-skin='msn'][data-wm-dark='1'] .wm-profile-links button {
+  color: var(--wmd-text);
+}
+html[data-skin='msn'][data-wm-dark='1'] .wm-personal-message,
+html[data-skin='msn'][data-wm-dark='1'] #wm-root [data-placeholder]:empty::before {
+  color: var(--wmd-muted);
+}
+html[data-skin='msn'][data-wm-dark='1'] .wm-profile-links {
+  color: #8fb0e8;
+}
+html[data-skin='msn'][data-wm-dark='1'] .wm-profile-links button:hover {
+  border-color: #3b4c6e;
+  background: var(--wmd-hover);
+}
+html[data-skin='msn'][data-wm-dark='1'] #wm-root [contenteditable]:focus {
+  background: var(--wmd-bg);
+  outline-color: #4c6ea8;
+}
+html[data-skin='msn'][data-wm-dark='1'] #wm-side-footer {
+  background: linear-gradient(#172034, #1f2940);
+  border-top-color: var(--msn-line);
+}
+html[data-skin='msn'][data-wm-dark='1'] .wm-add-contact button {
+  color: #8fb0e8;
+}
+html[data-skin='msn'][data-wm-dark='1'] .wm-ad {
+  border-color: #3b4c6e;
+  background: linear-gradient(110deg, #3a3018, #4d3d14);
+  color: #f1dfae;
+}
+html[data-skin='msn'][data-wm-dark='1'] .wm-ad small {
+  color: #c9b27a;
+}
+html[data-skin='msn'][data-wm-dark='1'] #wm-chat-title {
+  background: linear-gradient(#2d4a85, #1a2f5e 20%, #203970 90%, #0f1d3d);
+  text-shadow: 1px 1px #050a18;
+  border-left-color: #0f1d3d;
+}

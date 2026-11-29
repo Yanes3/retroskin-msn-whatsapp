@@ -7,6 +7,7 @@ import {
   Menu,
   nativeImage,
   nativeTheme,
+  Notification,
   screen,
   shell,
   Tray,
@@ -20,6 +21,8 @@ import winksCss from '@wa/css/winks.css?raw'
 import baseCss from '@wa/css/base.css?raw'
 import chromeCss from '@wa/css/chrome.css?raw'
 import msnCss from '@wa/css/msn.css?raw'
+import msnDarkCss from '@wa/css/msn-dark.css?raw'
+import msnPhotosCss from '@wa/css/msn-photos.css?raw'
 import icqCss from '@wa/css/icq.css?raw'
 import { iconCssVars } from '@shared/icons'
 import { ensureSoundsDir, soundsDir, store } from './store'
@@ -58,21 +61,21 @@ const sendWa = (channel: string, ...args: unknown[]): void => {
 
 function updateSettings(patch: Partial<Settings>): void {
   const next = store.update(patch)
-  applyTheme(next.skin)
+  applyTheme(next)
   applyZoom()
   sendShell('settings', next)
   sendWa('wa:settings', next)
   if (win) {
     win.setAlwaysOnTop(next.alwaysOnTop)
     win.setTitle(windowTitle(next.skin))
-    win.setBackgroundColor(BACKGROUND[next.skin])
+    win.setBackgroundColor(background(next))
   }
   refreshTray()
 }
 
 /** The retro skins are drawn over WhatsApp's light theme; the original skin follows Windows. */
-const applyTheme = (skin: SkinId): void => {
-  nativeTheme.themeSource = skin === 'off' ? 'system' : 'light'
+const applyTheme = ({ skin, msnDark }: Settings): void => {
+  nativeTheme.themeSource = skin === 'off' ? 'system' : skin === 'msn' && msnDark ? 'dark' : 'light'
 }
 
 /** The originals were dense 8-pt UIs; WhatsApp is shrunk a bit to match. */
@@ -80,6 +83,7 @@ const ZOOM: Record<SkinId, number> = { msn: 0.9, icq: 0.86, off: 1 }
 const applyZoom = (): void => wa?.webContents.setZoomFactor(ZOOM[settings().skin])
 
 const BACKGROUND: Record<SkinId, string> = { msn: '#dbe8f8', icq: '#c0c0c0', off: '#111b21' }
+const background = (s: Settings): string => (s.skin === 'msn' && s.msnDark ? '#0f1522' : BACKGROUND[s.skin])
 const windowTitle = (skin: SkinId): string => (skin === 'msn' ? 'MSN Messenger' : skin === 'icq' ? 'ICQ' : 'WhatsApp')
 
 /* ----------------------------------------------------------- the WhatsApp view */
@@ -112,7 +116,7 @@ function createWhatsAppView(window: BrowserWindow): WebContentsView {
   contents.session.setUserAgent(CHROME_UA)
 
   const injectCss = (): void => {
-    void contents.insertCSS(`${iconCssVars()}\n${baseCss}\n${chromeCss}\n${msnCss}\n${icqCss}\n${winksCss}`)
+    void contents.insertCSS(`${iconCssVars()}\n${baseCss}\n${chromeCss}\n${msnCss}\n${msnDarkCss}\n${msnPhotosCss}\n${icqCss}\n${winksCss}`)
     applyZoom()
   }
   contents.on('dom-ready', injectCss)
@@ -228,19 +232,27 @@ function registerWaEvents(): void {
     play('nudge')
     shake()
   })
-  ipcMain.on('wa:nudge-received', (_event, { name }: { name: string }) => {
+  /*
+   * Blink the taskbar entry, except on Linux: Wayland compositors such as Hyprland
+   * (focus_on_activate) treat that request as "activate me" and pull focus and the
+   * cursor to the app. The sound and the toast already announce the message.
+   */
+  const flash = (): void => {
+    if (process.platform !== 'linux' && win && !win.isFocused()) win.flashFrame(true)
+  }
+  ipcMain.on('wa:nudge-received', (_event, { name, picture }: { name: string; picture?: string }) => {
     play('nudge')
     shake()
-    win?.flashFrame(!win.isFocused())
-    toast('nudge', name, 'te envió un zumbido.')
+    flash()
+    toast('nudge', name, 'te envió un zumbido.', picture)
   })
-  ipcMain.on('wa:incoming', (_event, { name, preview, openChat }: { name: string; preview: string; openChat: boolean }) => {
+  ipcMain.on('wa:incoming', (_event, { name, preview, openChat, picture }: { name: string; preview: string; openChat: boolean; picture?: string }) => {
     const focused = !!win?.isFocused()
     if (openChat && focused) return
     play('message')
     if (!focused) {
-      win?.flashFrame(true)
-      toast('message', name, preview)
+      flash()
+      toast('message', name, preview, picture)
     }
   })
   ipcMain.on('wa:online', (_event, { name }: { name: string }) => {
@@ -249,23 +261,62 @@ function registerWaEvents(): void {
   })
 }
 
-function toast(kind: 'message' | 'online' | 'nudge', name: string, text: string): void {
+function toast(kind: 'message' | 'online' | 'nudge', name: string, text: string, picture?: string): void {
   const { skin, toasts } = settings()
   if (!toasts || skin === 'off' || !name) return
-  showToast({ skin, kind, name, text }, () => {
+  const open = (): void => {
     if (!win) return
     if (win.isMinimized()) win.restore()
     win.show()
     win.focus()
-  })
+  }
+  if (process.platform === 'linux') void systemNotification(kind, name, text, open, picture)
+  else showToast({ skin, kind, name, text }, open)
+}
+
+/*
+ * Linux (local change): the MSN pop-up is a window of its own, and tiling compositors
+ * such as Hyprland ignore where it asks to go, so it lands in the middle of the screen.
+ * There the desktop's own notifications are used instead: they appear in the corner,
+ * follow the desktop theme and never take focus.
+ */
+const liveNotifications = new Set<Notification>()
+/** The contact's WhatsApp photo, fetched with WhatsApp's own session; the app icon otherwise. */
+async function notificationIcon(picture?: string): Promise<Electron.NativeImage | string> {
+  if (picture && /^https:\/\/[^/]*\.whatsapp\.net\//.test(picture) && wa) {
+    try {
+      const res = await wa.webContents.session.fetch(picture)
+      if (res.ok) {
+        const image = nativeImage.createFromBuffer(Buffer.from(await res.arrayBuffer()))
+        if (!image.isEmpty()) return image.resize({ width: 96, height: 96, quality: 'best' })
+      }
+    } catch {
+      // Fall back to the app icon.
+    }
+  }
+  return appIcon()
+}
+
+async function systemNotification(kind: 'message' | 'online' | 'nudge', name: string, text: string, open: () => void, picture?: string): Promise<void> {
+  if (!Notification.isSupported()) return
+  const title = kind === 'message' ? `${name} dice:` : name
+  const body = kind === 'message' ? text : kind === 'nudge' ? 'Te envió un zumbido.' : 'Acaba de iniciar sesión.'
+  const n = new Notification({ title, body, icon: await notificationIcon(picture), silent: true })
+  liveNotifications.add(n)
+  const forget = (): void => void liveNotifications.delete(n)
+  n.on('click', () => (open(), forget()))
+  n.on('close', forget)
+  n.show()
 }
 
 /* ------------------------------------------------------------------ menus */
 
 function skinItems(): MenuItemConstructorOptions[] {
   const current = settings().skin
+  const dark = settings().msnDark
   return [
-    { label: 'MSN Messenger 7.5', type: 'radio', checked: current === 'msn', click: () => updateSettings({ skin: 'msn' }) },
+    { label: 'MSN Messenger 7.5', type: 'radio', checked: current === 'msn' && !dark, click: () => updateSettings({ skin: 'msn', msnDark: false }) },
+    { label: 'MSN Messenger 7.5 (oscuro)', type: 'radio', checked: current === 'msn' && dark, click: () => updateSettings({ skin: 'msn', msnDark: true }) },
     { label: 'ICQ 2000b', type: 'radio', checked: current === 'icq', click: () => updateSettings({ skin: 'icq' }) },
     { label: 'WhatsApp original', type: 'radio', checked: current === 'off', click: () => updateSettings({ skin: 'off' }) }
   ]
@@ -407,7 +458,7 @@ function refreshTray(): void {
 
 function createWindow(): void {
   const s = settings()
-  applyTheme(s.skin)
+  applyTheme(s)
   const { bounds, maximized } = store.windowState()
   const visible = bounds && screen.getAllDisplays().some((d) => {
     const a = d.workArea
@@ -419,7 +470,7 @@ function createWindow(): void {
     minHeight: 520,
     frame: false,
     show: false,
-    backgroundColor: BACKGROUND[s.skin],
+    backgroundColor: background(s),
     title: windowTitle(s.skin),
     alwaysOnTop: s.alwaysOnTop,
     webPreferences: {

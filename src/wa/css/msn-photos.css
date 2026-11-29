@@ -1,0 +1,31 @@
+/* =====================================================================
+   MSN skin: real WhatsApp profile photos in the contact list (local addition).
+   msn.css hides them behind a generic buddy; here a chat with a photo shows it,
+   framed like a Messenger display picture. Chats without one keep the buddy.
+   ===================================================================== */
+html[data-skin='msn'] #pane-side [data-wm-role='avatar']:has(img) {
+  background: none !important;
+}
+html[data-skin='msn'] #pane-side [data-wm-role='avatar']:has(img) > * {
+  opacity: 1 !important;
+}
+html[data-skin='msn'] #pane-side [data-wm-role='avatar']:has(img) * {
+  border-radius: 4px !important;
+}
+html[data-skin='msn'] #pane-side [data-wm-role='avatar'] img {
+  outline: 1px solid #7fa1d8;
+  outline-offset: 1px;
+}
+html[data-skin='msn'][data-wm-dark='1'] #pane-side [data-wm-role='avatar'] img {
+  outline-color: #4c6ea8;
+}
+/* Without a photo, the grey buddy needs more light on the dark list. */
+html[data-skin='msn'][data-wm-dark='1'] #pane-side [data-wm-role='avatar']:not(:has(img)) {
+  filter: brightness(1.7);
+}
+
+/* The open chat's photo lives in the right column, like Messenger; the header keeps
+   it only when that column is hidden (compact window). */
+html[data-skin='msn']:not([data-wm-compact='1']) #main [data-testid='conversation-header-avatar'] {
+  display: none !important;
+}

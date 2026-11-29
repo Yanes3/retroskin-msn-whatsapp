@@ -28,7 +28,8 @@ export const SEL = {
 
   main: '#main',
   header: '#main header',
-  headerAvatar: '#main header > div:first-child > [role="button"]:not([data-testid])',
+  // WhatsApp now marks it with a testid; the old structural path stays as a fallback.
+  headerAvatar: '#main [data-testid="conversation-header-avatar"], #main header > div:first-child > [role="button"]:not([data-testid])',
   author: '[data-testid="author"]',
   chatTitle:'[data-testid="conversation-info-header-chat-title"]',
   chatInfo: '[data-testid="conversation-info-header"]',

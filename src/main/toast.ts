@@ -26,6 +26,8 @@ export function showToast(data: ToastData, onClick: () => void): void {
     minimizable: false,
     maximizable: false,
     skipTaskbar: true,
+    // Never take focus from whatever the user is doing (Hyprland focuses new windows).
+    focusable: false,
     alwaysOnTop: true,
     show: false,
     backgroundColor: data.skin === 'icq' ? '#c0c0c0' : '#e7f0fb',
@@ -40,8 +42,10 @@ export function showToast(data: ToastData, onClick: () => void): void {
   else void toast.loadFile(join(__dirname, '../renderer/toast.html'), { search: query })
 
   toast.once('ready-to-show', () => toast.showInactive())
-  // A click activates the window: treat it as "open the conversation".
-  toast.on('focus', () => {
+  // Only a real click opens the conversation (the page marks it with #open). Focus is
+  // not a click: tiling window managers hand focus to every new window on their own.
+  toast.webContents.on('did-navigate-in-page', (_event, url) => {
+    if (!url.endsWith('#open')) return
     onClick()
     toast.close()
   })

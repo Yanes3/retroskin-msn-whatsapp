@@ -57,6 +57,7 @@ function load(): Stored {
     alwaysOnTop: false,
     winks: true,
     chatFont: 'default',
+    msnDark: false,
     ...stored
   }
   if (!stored.uin) writeJson('settings.json', cache)

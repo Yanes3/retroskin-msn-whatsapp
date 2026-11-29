@@ -29,3 +29,8 @@ if (skin === 'msn') {
   header.textContent = title
   p.append(header, document.createElement('br'), strong, document.createElement('br'), line)
 }
+
+// A click on the toast opens the conversation (the main process watches for #open).
+document.addEventListener('click', () => {
+  location.hash = 'open'
+})

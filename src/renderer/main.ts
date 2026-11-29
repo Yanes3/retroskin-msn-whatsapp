@@ -1,5 +1,6 @@
 import './styles/shell.css'
 import './styles/msn.css'
+import './styles/msn-dark.css'
 import './styles/icq.css'
 import type { Settings, WaState } from '@shared/types'
 import { icqFlower, msnBuddy, svgUrl } from '@shared/icons'
@@ -18,6 +19,8 @@ let contentObserver: ResizeObserver | undefined
 function render(): void {
   const s = settings
   document.body.dataset.skin = s.skin
+  if (s.skin === 'msn' && s.msnDark) document.body.dataset.dark = '1'
+  else delete document.body.dataset.dark
   root.innerHTML = s.skin === 'msn' ? msnChrome(s, maximized) : s.skin === 'icq' ? icqChrome(s, maximized) : offChrome(s, maximized)
   document.title = s.skin === 'msn' ? 'MSN Messenger' : s.skin === 'icq' ? 'ICQ' : 'WhatsApp'
   applyWaState()

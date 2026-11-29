@@ -38,6 +38,11 @@ function applySkin(): void {
     if (value) root.dataset.skin = value
     else delete root.dataset.skin
   }
+  const dark = value === 'msn' && settings?.msnDark ? '1' : undefined
+  if (root.dataset.wmDark !== dark) {
+    if (dark) root.dataset.wmDark = dark
+    else delete root.dataset.wmDark
+  }
   // The chosen font is local decoration: without one, no font rule of ours applies at all.
   const font = settings?.chatFont
   const family = value && font && font !== 'default' && Object.hasOwn(CHAT_FONTS, font) ? CHAT_FONTS[font].family : ''
@@ -326,13 +331,15 @@ function markMessages(chatName: string): void {
     const id = wrapper.getAttribute('data-id') ?? `${chatName}#${index}#${pre}`
     if (seenIds.has(id)) return
     seenIds.add(id)
+    // Your own new message: follow it down, like Messenger did (local fix).
+    if (out && !seeding && index >= rows.length - 3) stickBottomUntil = Date.now() + 1500
     if (seeding || index < rows.length - 3 || !isFresh(time)) return
     const wink = nudge ? undefined : winkFor(plainText(text ?? bubble))
     if (wink) playWink(wink)
     if (out) return
-    if (nudge) ipcRenderer.send('wa:nudge-received', { name: sender })
+    if (nudge) ipcRenderer.send('wa:nudge-received', { name: sender, picture: contactPicture() })
     else if (!document.hasFocus()) {
-      ipcRenderer.send('wa:incoming', { name: sender, preview: (text?.textContent ?? '').trim().slice(0, 120), openChat: true })
+      ipcRenderer.send('wa:incoming', { name: sender, preview: (text?.textContent ?? '').trim().slice(0, 120), openChat: true, picture: contactPicture() })
     }
   })
 }
@@ -346,6 +353,22 @@ function statusLine(name: string, subtitle: string): string {
   return ''
 }
 
+/*
+ * Keep the conversation pinned to the last message (local fix). WhatsApp scrolls to
+ * the bottom when a chat opens, then the skin adds "X dice:" lines and the list grows,
+ * leaving the newest messages below the fold. Chats opened with unread messages are
+ * left alone: WhatsApp places those at the first unread one on purpose.
+ */
+const MESSAGES_PANEL = '#main [data-testid="conversation-panel-messages"]'
+let stickBottomUntil = 0
+const bottomGap = (panel: HTMLElement): number => panel.scrollHeight - panel.clientHeight - panel.scrollTop
+for (const type of ['wheel', 'keydown', 'mousedown', 'touchstart'] as const) {
+  window.addEventListener(type, (event) => {
+    // A deliberate scroll by the user ends the pinning.
+    if (type !== 'keydown' || ['PageUp', 'ArrowUp', 'Home'].includes((event as KeyboardEvent).key)) stickBottomUntil = 0
+  }, true)
+}
+
 function updateConversation(): void {
   const { name, subtitle } = headerInfo()
   if (name !== currentChat) {
@@ -353,13 +376,17 @@ function updateConversation(): void {
     chatOpenedAt = Date.now()
     seenIds.clear()
     wasOnline = ONLINE_RE.test(subtitle)
+    stickBottomUntil = name && !unreadByChat.get(name) ? Date.now() + 2500 : 0
   }
   const status = part('wm-status')
   if (!name) {
     if (status && status.textContent && Date.now() >= noticeUntil) status.textContent = ''
     return
   }
+  const panel = document.querySelector<HTMLElement>(MESSAGES_PANEL)
+  const wasAtBottom = panel ? bottomGap(panel) < 4 : false
   markMessages(name)
+  if (panel && bottomGap(panel) >= 4 && (wasAtBottom || Date.now() < stickBottomUntil)) panel.scrollTop = panel.scrollHeight
 
   const online = ONLINE_RE.test(subtitle) || TYPING_RE.test(subtitle)
   if (online && !wasOnline && Date.now() - chatOpenedAt > 2500) ipcRenderer.send('wa:online', { name })
@@ -402,6 +429,12 @@ function badgeCount(badge: Element): number {
   return Number.isFinite(n) ? n : 1
 }
 
+/** A chat row's photo URL, for the desktop notification (local addition). */
+function rowPicture(avatar: HTMLElement | null | undefined): string {
+  const img = avatar && [...avatar.querySelectorAll<HTMLImageElement>('img')].find((i) => !i.classList.contains('emoji') && /^https?:|^blob:/.test(i.src))
+  return img?.src ?? ''
+}
+
 function watchChatList(): void {
   const next = new Map<string, number>()
   for (const row of document.querySelectorAll<HTMLElement>(SEL.listRows)) {
@@ -421,8 +454,8 @@ function watchChatList(): void {
       const status = row.querySelector(SEL.listPreview)
       const preview = (status?.getAttribute('title') || status?.textContent || '').trim()
       const nudge = new RegExp(`(^|:\\s*)\\*?${NUDGE_TEXT}\\*?$`).test(preview)
-      if (nudge) ipcRenderer.send('wa:nudge-received', { name })
-      else ipcRenderer.send('wa:incoming', { name, preview: preview.slice(0, 120), openChat: name === currentChat })
+      if (nudge) ipcRenderer.send('wa:nudge-received', { name, picture: rowPicture(avatar) })
+      else ipcRenderer.send('wa:incoming', { name, preview: preview.slice(0, 120), openChat: name === currentChat, picture: rowPicture(avatar) })
     }
   }
   unreadByChat = next
@@ -562,6 +595,28 @@ window.addEventListener(
       event.stopPropagation()
       void sendNudge()
     }
+  },
+  true
+)
+
+/*
+ * Sound stickers (local addition): on the phone a tap on the sticker plays it, but
+ * WhatsApp Web only plays it from a small speaker button beside it. A click on a
+ * sticker in a chat presses that button, so it behaves like the phone.
+ */
+window.addEventListener(
+  'click',
+  (event) => {
+    const target = event.target as Element | null
+    const sticker = target?.closest?.('#main [data-testid="sticker-container"]')
+    if (!sticker) return
+    const button = sticker
+      .closest('[data-testid="msg-container"]')
+      ?.querySelector<HTMLButtonElement>('[data-testid="sound-sticker-button"]')
+    if (!button || button.contains(target)) return
+    event.preventDefault()
+    event.stopPropagation()
+    button.click()
   },
   true
 )
