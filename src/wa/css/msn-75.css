@@ -294,3 +294,16 @@ html[data-skin='msn'] #wm-send.wm-msn-send {
   height: max(28px, var(--wm-compose-height, calc(var(--wm-footer-height) - 12px)));
   max-height: 96px;
 }
+
+/* Display pictures, centred in the right column: the contact's level with the top of the
+   history, yours level with the bottom of the text box, as in Messenger 7.5. */
+html[data-skin='msn'] #wm-pic-contact,
+html[data-skin='msn'] #wm-pic-own {
+  left: calc(var(--wm-main-left) + var(--wm-main-width) - 109px);
+}
+html[data-skin='msn'] #wm-pic-contact {
+  top: calc(var(--wm-header-bottom) + 8px);
+}
+html[data-skin='msn'] #wm-pic-own {
+  top: calc(var(--wm-compose-top, calc(var(--wm-main-bottom) - 110px)) + var(--wm-compose-height, 100px) - 100px);
+}

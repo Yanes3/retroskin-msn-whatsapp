@@ -7,7 +7,7 @@
 import { ipcRenderer } from 'electron'
 import { CHAT_FONTS, NUDGE_TEXT, type Settings, type SkinId, type SkinMenuItem, type WaState } from '@shared/types'
 import { WINKS, winkFor, type Wink } from '@shared/winks'
-import { activitiesIcon, filesIcon, gamesIcon, icqFlower, inviteIcon, msnLogo, nudgeIcon, samplePicture, smileyIcon, svgUrl, voiceIcon, webcamIcon, winkIcon } from '@shared/icons'
+import { filesIcon, icqFlower, msnLogo, nudgeIcon, samplePicture, smileyIcon, svgUrl, voiceIcon, webcamIcon, winkIcon } from '@shared/icons'
 import { sidebarProfile, sidebarFooter, sidebarTools } from '@shared/sidebar'
 import { buttonWithIcon, first, hasIcon, ICON, ONLINE_RE, PRE_PLAIN_RE, SEL, TYPING_RE } from '@wa/selectors'
 
@@ -203,12 +203,9 @@ function buildOverlay(): void {
         <div><b>Iniciar sesión</b><span>Escanea el código con WhatsApp en tu teléfono para iniciar sesión en Messenger.</span></div></div>
       <div id="wm-status"></div>
       <nav id="wm-convo-tools" aria-label="Herramientas de la conversación">
-        <button data-wm-tool="invite" aria-disabled="true" title="Invitar a alguien a la conversación (WhatsApp no lo permite desde aquí)">${inviteIcon(24)}<span>Invitar</span></button>
         <button data-wm-tool="files" title="Enviar archivos, fotos o documentos">${filesIcon(24)}<span>Enviar archivos</span></button>
         <button data-wm-tool="voice" title="Llamada de voz">${voiceIcon(24)}<span>Voz</span></button>
         <button data-wm-tool="webcam" title="Videollamada">${webcamIcon(24)}<span>Cámara web</span></button>
-        <button data-wm-tool="activities" aria-disabled="true" title="Actividades (no existen en WhatsApp)">${activitiesIcon(24)}<span>Actividades</span></button>
-        <button data-wm-tool="games" aria-disabled="true" title="Juegos (no existen en WhatsApp)">${gamesIcon(24)}<span>Juegos</span></button>
       </nav>
       <div id="wm-bar">
         <button id="wm-font" data-wm-menu="font" title="Cambiar la fuente"><b>A</b> Fuente</button>
