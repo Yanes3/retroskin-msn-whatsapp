@@ -874,9 +874,9 @@ const schedule = (): void => {
     lastTick = Date.now()
     tick()
   }
-  const delay = MIN_TICK_GAP_MS - (Date.now() - lastTick)
-  if (delay > 0) setTimeout(() => requestAnimationFrame(run), delay)
-  else requestAnimationFrame(run)
+  // Plain timers, not requestAnimationFrame: the view is hidden while WhatsApp loads, and
+  // a hidden view gets no animation frames, so the "ready" state would never be noticed.
+  setTimeout(run, Math.max(0, MIN_TICK_GAP_MS - (Date.now() - lastTick)))
 }
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -886,6 +886,9 @@ window.addEventListener('DOMContentLoaded', () => {
   new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true })
   window.addEventListener('resize', schedule)
   setInterval(() => {
-    if (Date.now() - lastTick > 1500) schedule()
+    if (Date.now() - lastTick > 1500) {
+      lastTick = Date.now()
+      tick()
+    }
   }, 2000)
 })
