@@ -71,7 +71,7 @@ html[data-skin='msn'] #wm-chat-title {
   color: var(--m75-strip-text);
   background: var(--m75-strip);
   text-shadow: 1px 1px var(--m75-strip-shadow);
-  font: bold 11px Tahoma, Verdana, 'DejaVu Sans', sans-serif;
+  font: bold 12.5px Tahoma, Verdana, 'DejaVu Sans', sans-serif;
   border: 0;
   pointer-events: none;
 }
@@ -86,7 +86,7 @@ html[data-skin='msn'] #wm-side-title svg {
 }
 
 /* --------------------------------------------- contact list: your details */
-html[data-skin='msn'] { --wm-profile-h: calc(var(--wm-strip-h) + 74px); }
+html[data-skin='msn'] { --wm-profile-h: calc(var(--wm-strip-h) + 80px); --wm-side-footer-h: 84px; }
 html[data-skin='msn'] #wm-profile {
   top: calc(var(--wm-side-top) + var(--wm-strip-h));
   height: calc(var(--wm-profile-h) - var(--wm-strip-h));
@@ -108,8 +108,22 @@ html[data-skin='msn'] .wm-profile-picture {
 html[data-skin='msn'] .wm-profile-picture img {
   border-radius: 3px;
 }
+/* Legible at the view's 90 % zoom: the sidebar's own text is set a size up. */
+html[data-skin='msn'] #wm-profile,
+html[data-skin='msn'] #wm-side-footer {
+  font-size: 12.5px;
+}
 html[data-skin='msn'] .wm-profile-line [data-wm-edit] {
-  font-size: 12px;
+  font-size: 14px;
+}
+html[data-skin='msn'] .wm-ad {
+  height: 50px;
+}
+html[data-skin='msn'] .wm-ad b {
+  font-size: 12.5px;
+}
+html[data-skin='msn'] .wm-ad small {
+  font-size: 11.5px;
 }
 html[data-skin='msn'] .wm-profile-line button {
   color: var(--m75-muted);
