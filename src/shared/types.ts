@@ -35,6 +35,8 @@ export interface Settings {
   chatFont: ChatFont
   /** Dark variant of the MSN skin (local addition). */
   msnDark: boolean
+  /** Dark variant of the ICQ skin (local addition). */
+  icqDark: boolean
   /** Closing the window keeps Messenger running in the tray, as MSN did. */
   closeToTray: boolean
 }

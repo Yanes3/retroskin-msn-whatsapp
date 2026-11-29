@@ -58,6 +58,7 @@ function load(): Stored {
     winks: true,
     chatFont: 'default',
     msnDark: false,
+    icqDark: false,
     closeToTray: true,
     ...stored
   }

@@ -26,6 +26,7 @@ const settings = {
   winks: true,
   chatFont: 'default',
   msnDark: false,
+  icqDark: false,
   closeToTray: true
 }
 
@@ -57,7 +58,7 @@ window.addEventListener('message', (e) => {
   }
   if (e.data.action === 'menu') handlers.get('wa:show-menu')?.({}, e.data.menu)
   if (e.data.action === 'dark') {
-    settings = { ...settings, msnDark: e.data.dark }
+    settings = { ...settings, msnDark: e.data.dark, icqDark: e.data.dark }
     emit()
   }
   if (e.data.action === 'chat') {
@@ -94,7 +95,7 @@ let frame
 
 function render() {
   document.body.dataset.skin = settings.skin
-  if (settings.skin === 'msn' && settings.msnDark) document.body.dataset.dark = '1'
+  if ((settings.skin === 'msn' && settings.msnDark) || (settings.skin === 'icq' && settings.icqDark)) document.body.dataset.dark = '1'
   else delete document.body.dataset.dark
   document.getElementById('root').innerHTML = chrome[settings.skin](settings, false)
   if (!frame) {
@@ -138,6 +139,7 @@ document.getElementById('compact').onclick = () => {
 }
 document.getElementById('dark').onclick = () => {
   settings.msnDark = !settings.msnDark
+  settings.icqDark = settings.msnDark
   render()
   post({ action: 'dark', dark: settings.msnDark })
 }
@@ -184,6 +186,7 @@ const outer = `<!doctype html>
 <link rel="stylesheet" href="/src/renderer/styles/msn.css">
 <link rel="stylesheet" href="/src/renderer/styles/icq.css">
 <link rel="stylesheet" href="/src/renderer/styles/msn-dark.css">
+<link rel="stylesheet" href="/src/renderer/styles/icq-dark.css">
 <style>
   body { background: #596575; overflow: auto; padding: 16px; height: auto; }
   #controls { color: white; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
@@ -303,6 +306,7 @@ const wa = `<!doctype html>
 <link rel="stylesheet" href="/src/wa/css/msn-dark.css">
 <link rel="stylesheet" href="/src/wa/css/msn-photos.css">
 <link rel="stylesheet" href="/src/wa/css/msn-75.css">
+<link rel="stylesheet" href="/src/wa/css/icq-dark.css">
 <link rel="stylesheet" href="/src/wa/css/winks.css">
 <script type="module">
   import { iconCssVars } from '/src/shared/icons.ts'

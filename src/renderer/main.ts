@@ -3,6 +3,7 @@ import './styles/shell.css'
 import './styles/msn.css'
 import './styles/msn-dark.css'
 import './styles/icq.css'
+import './styles/icq-dark.css'
 import type { Settings, WaState } from '@shared/types'
 import { icqFlower, msnBuddy, svgUrl } from '@shared/icons'
 import { aboutDialog, icqChrome, msnChrome, offChrome, optionsDialog } from './skins'
@@ -20,7 +21,7 @@ let contentObserver: ResizeObserver | undefined
 function render(): void {
   const s = settings
   document.body.dataset.skin = s.skin
-  if (s.skin === 'msn' && s.msnDark) document.body.dataset.dark = '1'
+  if ((s.skin === 'msn' && s.msnDark) || (s.skin === 'icq' && s.icqDark)) document.body.dataset.dark = '1'
   else delete document.body.dataset.dark
   root.innerHTML = s.skin === 'msn' ? msnChrome(s, maximized) : s.skin === 'icq' ? icqChrome(s, maximized) : offChrome(s, maximized)
   document.title = s.skin === 'msn' ? 'MSN Messenger' : s.skin === 'icq' ? 'ICQ' : 'WhatsApp'

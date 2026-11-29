@@ -24,6 +24,7 @@ import msnCss from '@wa/css/msn.css?raw'
 import msnDarkCss from '@wa/css/msn-dark.css?raw'
 import msnPhotosCss from '@wa/css/msn-photos.css?raw'
 import msn75Css from '@wa/css/msn-75.css?raw'
+import icqDarkCss from '@wa/css/icq-dark.css?raw'
 import icqCss from '@wa/css/icq.css?raw'
 import { iconCssVars } from '@shared/icons'
 import { ensureSoundsDir, soundsDir, store } from './store'
@@ -101,8 +102,9 @@ function updateSettings(patch: Partial<Settings>): void {
 }
 
 /** The retro skins are drawn over WhatsApp's light theme; the original skin follows Windows. */
-const applyTheme = ({ skin, msnDark }: Settings): void => {
-  nativeTheme.themeSource = skin === 'off' ? 'system' : skin === 'msn' && msnDark ? 'dark' : 'light'
+const isDark = ({ skin, msnDark, icqDark }: Settings): boolean => (skin === 'msn' && msnDark) || (skin === 'icq' && icqDark)
+const applyTheme = (s: Settings): void => {
+  nativeTheme.themeSource = s.skin === 'off' ? 'system' : isDark(s) ? 'dark' : 'light'
 }
 
 /** The originals were dense 8-pt UIs; WhatsApp is shrunk a bit to match. */
@@ -110,7 +112,8 @@ const ZOOM: Record<SkinId, number> = { msn: 0.9, icq: 0.86, off: 1 }
 const applyZoom = (): void => wa?.webContents.setZoomFactor(ZOOM[settings().skin])
 
 const BACKGROUND: Record<SkinId, string> = { msn: '#dbe8f8', icq: '#c0c0c0', off: '#111b21' }
-const background = (s: Settings): string => (s.skin === 'msn' && s.msnDark ? '#0f1522' : BACKGROUND[s.skin])
+const DARK_BACKGROUND: Record<SkinId, string> = { msn: '#0f1522', icq: '#2b2b2b', off: '#111b21' }
+const background = (s: Settings): string => (isDark(s) ? DARK_BACKGROUND : BACKGROUND)[s.skin]
 const windowTitle = (skin: SkinId): string => (skin === 'msn' ? 'MSN Messenger' : skin === 'icq' ? 'ICQ' : 'WhatsApp')
 
 /* ----------------------------------------------------------- the WhatsApp view */
@@ -146,7 +149,7 @@ function createWhatsAppView(window: BrowserWindow): WebContentsView {
   contents.session.setUserAgent(CHROME_UA)
 
   const injectCss = (): void => {
-    void contents.insertCSS(`${fontCss()}\n${iconCssVars()}\n${baseCss}\n${chromeCss}\n${msnCss}\n${msnDarkCss}\n${msnPhotosCss}\n${msn75Css}\n${icqCss}\n${winksCss}`)
+    void contents.insertCSS(`${fontCss()}\n${iconCssVars()}\n${baseCss}\n${chromeCss}\n${msnCss}\n${msnDarkCss}\n${msnPhotosCss}\n${msn75Css}\n${icqCss}\n${icqDarkCss}\n${winksCss}`)
     applyZoom()
   }
   contents.on('dom-ready', injectCss)
@@ -402,11 +405,12 @@ async function systemNotification(kind: 'message' | 'online' | 'nudge', name: st
 
 function skinItems(): MenuItemConstructorOptions[] {
   const current = settings().skin
-  const dark = settings().msnDark
+  const { msnDark: dark, icqDark } = settings()
   return [
     { label: 'MSN Messenger 7.5', type: 'radio', checked: current === 'msn' && !dark, click: () => updateSettings({ skin: 'msn', msnDark: false }) },
     { label: 'MSN Messenger 7.5 (oscuro)', type: 'radio', checked: current === 'msn' && dark, click: () => updateSettings({ skin: 'msn', msnDark: true }) },
-    { label: 'ICQ 2000b', type: 'radio', checked: current === 'icq', click: () => updateSettings({ skin: 'icq' }) },
+    { label: 'ICQ 2000b', type: 'radio', checked: current === 'icq' && !icqDark, click: () => updateSettings({ skin: 'icq', icqDark: false }) },
+    { label: 'ICQ 2000b (oscuro)', type: 'radio', checked: current === 'icq' && icqDark, click: () => updateSettings({ skin: 'icq', icqDark: true }) },
     { label: 'WhatsApp original', type: 'radio', checked: current === 'off', click: () => updateSettings({ skin: 'off' }) }
   ]
 }

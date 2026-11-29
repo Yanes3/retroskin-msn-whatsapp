@@ -1,0 +1,194 @@
+/* =====================================================================
+   ICQ 2000b skin, dark variant (local addition): the same Windows 98
+   bevels and flowers, in charcoal greys. Hooks as icq.css, plus
+   html[data-wm-dark='1']. Loaded after icq.css.
+   ===================================================================== */
+html[data-skin='icq'][data-wm-dark='1'] {
+  --icq-face: #3a3a3c;
+  --icq-bevel-out: inset -1px -1px #000, inset 1px 1px #6b6b6e, inset -2px -2px #232325, inset 2px 2px #535356;
+  --icq-bevel-in: inset -1px -1px #6b6b6e, inset 1px 1px #000, inset -2px -2px #535356, inset 2px 2px #232325;
+  --icqd-well: #1d1d1f;
+  --icqd-text: #e4e4e6;
+  --icqd-muted: #a3a3a8;
+  --icqd-hilite: #6b6b6e;
+  --icqd-shadow: #232325;
+  --icqd-title: linear-gradient(90deg, #0d1a5c, #2b5d9a);
+  --icqd-select: #23408c;
+  --icqd-red: #ff7a7a;
+  --icqd-blue: #8fb4ff;
+  color-scheme: dark;
+}
+
+/* ------------------------------------------------------------- login (QR) */
+html[data-skin='icq'][data-wm-dark='1'][data-wm-state='login'] #app {
+  background: #0d3b3b !important;
+}
+html[data-skin='icq'][data-wm-dark='1'] #wm-login {
+  color: var(--icqd-text);
+}
+html[data-skin='icq'][data-wm-dark='1'] #wm-login b {
+  color: var(--icqd-blue);
+}
+
+/* --------------------------------------------------------------- toolbar */
+html[data-skin='icq'][data-wm-dark='1'] #wm-bar {
+  box-shadow: inset 0 1px var(--icqd-hilite), inset 0 -1px var(--icqd-shadow);
+}
+html[data-skin='icq'][data-wm-dark='1'] #wm-bar button {
+  color: var(--icqd-text);
+}
+html[data-skin='icq'][data-wm-dark='1'] #wm-status {
+  color: var(--icqd-blue);
+}
+
+/* =================================================================== app */
+html[data-skin='icq'][data-wm-dark='1'] [data-navbar-item-index],
+html[data-skin='icq'][data-wm-dark='1'] header[data-testid='chatlist-header'] h2::before,
+html[data-skin='icq'][data-wm-dark='1'] header[data-testid='chatlist-header'] button,
+html[data-skin='icq'][data-wm-dark='1'] header[data-testid='chatlist-header'] button > * {
+  color: var(--icqd-text) !important;
+}
+html[data-skin='icq'][data-wm-dark='1'] header[data-testid='chatlist-header']:has([data-testid='wa-wordmark']),
+html[data-skin='icq'][data-wm-dark='1'] [data-testid='conversation-header'] {
+  box-shadow: inset 0 -1px var(--icqd-shadow);
+}
+html[data-skin='icq'][data-wm-dark='1'] [data-testid='chat-list-search-container'] > div {
+  background: var(--icqd-well) !important;
+}
+html[data-skin='icq'][data-wm-dark='1'] [data-testid='chat-list-search-container'] input {
+  color: var(--icqd-text) !important;
+}
+html[data-skin='icq'][data-wm-dark='1'] #side [role='tablist'] button {
+  color: var(--icqd-text) !important;
+}
+html[data-skin='icq'][data-wm-dark='1'] #side [role='tablist'] button[aria-selected='true'] {
+  background: #4a4a4d !important;
+}
+html[data-skin='icq'][data-wm-dark='1'] [data-testid='chat-list']::before {
+  color: var(--icqd-blue);
+}
+
+/* Contact rows */
+html[data-skin='icq'][data-wm-dark='1'] #pane-side [role='row'],
+html[data-skin='icq'][data-wm-dark='1'] #pane-side [role='row'] * {
+  border-color: transparent !important;
+}
+html[data-skin='icq'][data-wm-dark='1'] #pane-side [data-testid='cell-frame-title'] span[title] {
+  color: var(--icqd-text) !important;
+}
+html[data-skin='icq'][data-wm-dark='1'] #pane-side [data-testid='cell-frame-secondary'],
+html[data-skin='icq'][data-wm-dark='1'] #pane-side [data-testid='cell-frame-secondary'] span,
+html[data-skin='icq'][data-wm-dark='1'] #pane-side [data-testid='cell-frame-primary-detail'] span {
+  color: var(--icqd-muted) !important;
+}
+html[data-skin='icq'][data-wm-dark='1'] #pane-side [role='row']:has([aria-selected='true']) [data-testid='cell-frame-container'] {
+  background: var(--icqd-select) !important;
+}
+html[data-skin='icq'][data-wm-dark='1'] [data-testid='icon-unread-count'] {
+  background: #b02a2a !important;
+}
+
+/* ========================================================= conversation */
+html[data-skin='icq'][data-wm-dark='1'] #main [data-testid^='conversation-background'],
+html[data-skin='icq'][data-wm-dark='1'] [data-testid='compose-box'] > span > div > div > div,
+html[data-skin='icq'][data-wm-dark='1'] #main [data-testid='conversation-compose-box-input'] {
+  background: var(--icqd-well) !important;
+}
+html[data-skin='icq'][data-wm-dark='1'] [data-testid='compose-box'] [contenteditable],
+html[data-skin='icq'][data-wm-dark='1'] #main [data-testid='conversation-compose-box-input'] {
+  color: var(--icqd-text) !important;
+  caret-color: var(--icqd-blue);
+}
+html[data-skin='icq'][data-wm-dark='1'] [data-testid='conversation-info-header-chat-title'] {
+  color: var(--icqd-text) !important;
+}
+html[data-skin='icq'][data-wm-dark='1'] [data-testid='conversation-info-header-chat-title']::before {
+  color: var(--icqd-muted);
+}
+html[data-skin='icq'][data-wm-dark='1'] [data-testid='conversation-header'] button {
+  color: var(--icqd-text) !important;
+}
+html[data-skin='icq'][data-wm-dark='1'] [data-wm-msg] :is([data-testid='selectable-text'], .selectable-text) {
+  color: var(--icqd-text) !important;
+}
+/* ICQ's names: red for them, blue for you, a little brighter on black. */
+html[data-skin='icq'][data-wm-dark='1'] [data-wm-msg]::before,
+html[data-skin='icq'][data-wm-dark='1'] [data-wm-msg] [data-testid='author'],
+html[data-skin='icq'][data-wm-dark='1'] [data-wm-nudge='1']::after {
+  color: var(--icqd-red) !important;
+}
+html[data-skin='icq'][data-wm-dark='1'] [data-wm-msg='out']::before,
+html[data-skin='icq'][data-wm-dark='1'] [data-wm-nudge='1'][data-wm-msg='out']::after {
+  color: var(--icqd-blue) !important;
+}
+html[data-skin='icq'][data-wm-dark='1'] [data-wm-msg] [data-testid='msg-meta'],
+html[data-skin='icq'][data-wm-dark='1'] [data-wm-msg] [data-testid='msg-meta'] *,
+html[data-skin='icq'][data-wm-dark='1'] [data-wm-system]:not(:has([data-testid='msg-container'])) * {
+  color: var(--icqd-muted) !important;
+}
+
+/* Win98 scrollbars, charcoal */
+html[data-skin='icq'][data-wm-dark='1'] ::-webkit-scrollbar-track {
+  background: repeating-conic-gradient(#2c2c2e 0 25%, #4a4a4d 0 50%) 0 0 / 2px 2px !important;
+}
+
+/* ------------------------------------------- own chrome (profile, footer) */
+html[data-skin='icq'][data-wm-dark='1'] #wm-root {
+  color: var(--icqd-text);
+}
+html[data-skin='icq'][data-wm-dark='1'] #wm-profile {
+  color: var(--icqd-text);
+  box-shadow: inset 0 -1px var(--icqd-shadow);
+}
+html[data-skin='icq'][data-wm-dark='1'] .wm-icq-brand b {
+  color: var(--icqd-text);
+}
+html[data-skin='icq'][data-wm-dark='1'] .wm-icq-brand b span {
+  color: var(--icqd-blue);
+}
+html[data-skin='icq'][data-wm-dark='1'] .wm-uin {
+  color: var(--icqd-muted);
+}
+html[data-skin='icq'][data-wm-dark='1'] #wm-root button {
+  color: var(--icqd-text);
+}
+html[data-skin='icq'][data-wm-dark='1'] #wm-root [contenteditable]:focus {
+  background: var(--icqd-well);
+}
+html[data-skin='icq'][data-wm-dark='1'] #wm-root.wm-sidebar #wm-side-tools {
+  box-shadow: inset 1px 0 var(--icqd-hilite), inset -1px 0 var(--icqd-shadow);
+}
+html[data-skin='icq'][data-wm-dark='1'] #wm-side-footer {
+  box-shadow: inset 0 1px var(--icqd-hilite);
+}
+html[data-skin='icq'][data-wm-dark='1'] .wm-system-notice {
+  box-shadow: inset 0 -1px var(--icqd-shadow);
+}
+html[data-skin='icq'][data-wm-dark='1'] #wm-chat-title {
+  background: var(--icqd-title);
+  border-color: var(--icqd-shadow);
+}
+
+/* Menus */
+html[data-wm-dark='1'] .wm-menu[data-skin='icq'] {
+  color: var(--icqd-text);
+  background: #3a3a3c;
+  box-shadow: inset -1px -1px #000, inset 1px 1px #535356, inset -2px -2px #232325, inset 2px 2px #6b6b6e;
+}
+html[data-wm-dark='1'] .wm-menu[data-skin='icq'] .wm-menu-sep {
+  box-shadow: inset 0 1px #232325, inset 0 -1px #6b6b6e;
+}
+html[data-wm-dark='1'] .wm-menu[data-skin='icq'] .wm-menu-item.wm-hot:not([aria-disabled]) {
+  background: var(--icqd-select);
+}
+html[data-wm-dark='1'] .wm-menu[data-skin='icq'] .wm-menu-item[aria-disabled] {
+  color: #6b6b6e;
+  text-shadow: 1px 1px #000;
+}
+
+/* WhatsApp's own buttons in the conversation header and composer: no white faces. */
+html[data-skin='icq'][data-wm-dark='1'] #main :is(header, footer) :is(button, [role='button']):not(#wm-root *) {
+  color: var(--icqd-text) !important;
+  background-color: transparent !important;
+  border-color: transparent !important;
+}

@@ -39,7 +39,7 @@ function applySkin(): void {
     if (value) root.dataset.skin = value
     else delete root.dataset.skin
   }
-  const dark = value === 'msn' && settings?.msnDark ? '1' : undefined
+  const dark = (value === 'msn' && settings?.msnDark) || (value === 'icq' && settings?.icqDark) ? '1' : undefined
   if (root.dataset.wmDark !== dark) {
     if (dark) root.dataset.wmDark = dark
     else delete root.dataset.wmDark

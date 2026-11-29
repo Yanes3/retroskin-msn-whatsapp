@@ -1,0 +1,37 @@
+/* ICQ 2000b, dark variant: the Windows 98 frame in charcoal. Local addition. */
+body[data-skin='icq'][data-dark='1'] {
+  --bg: #3a3a3c;
+  --face: #3a3a3c;
+  --bevel-out: inset -1px -1px #000, inset 1px 1px #6b6b6e, inset -2px -2px #232325, inset 2px 2px #535356;
+  --bevel-in: inset -1px -1px #6b6b6e, inset 1px 1px #000, inset -2px -2px #535356, inset 2px 2px #232325;
+  color: #e4e4e6;
+}
+body[data-skin='icq'][data-dark='1'] .titlebar {
+  background: linear-gradient(90deg, #0d1a5c, #2b5d9a);
+}
+body[data-skin='icq'][data-dark='1'] .tbtns button,
+body[data-skin='icq'][data-dark='1'] .btn98,
+body[data-skin='icq'][data-dark='1'] .dialog .btn {
+  color: #e4e4e6;
+}
+body[data-skin='icq'][data-dark='1'] .g-close::before,
+body[data-skin='icq'][data-dark='1'] .g-close::after,
+body[data-skin='icq'][data-dark='1'] .g-min,
+body[data-skin='icq'][data-dark='1'] .g-max {
+  color: #e4e4e6;
+}
+body[data-skin='icq'][data-dark='1'] #content,
+body[data-skin='icq'][data-dark='1'] .loading {
+  background: #1d1d1f;
+}
+body[data-skin='icq'][data-dark='1'] .loading {
+  color: #8fb4ff;
+}
+body[data-skin='icq'][data-dark='1'] .dialog input,
+body[data-skin='icq'][data-dark='1'] .dialog select {
+  background: #1d1d1f;
+  color: #e4e4e6;
+}
+body[data-skin='icq'][data-dark='1'] .btn98:focus-visible {
+  outline-color: #e4e4e6;
+}
