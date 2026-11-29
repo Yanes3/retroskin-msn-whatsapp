@@ -615,36 +615,62 @@ function fileInput(kind: 'document' | 'media'): HTMLInputElement | null {
   )
 }
 
+/** WhatsApp's attach menu item of that kind, if the menu is open. */
+function attachItem(kind: 'document' | 'media'): HTMLElement | null {
+  return (
+    [...document.querySelectorAll<HTMLElement>('[role="application"] li, [role="menu"] [role="menuitem"], ul li')].find(
+      (el) =>
+        !el.closest('#pane-side, [role="row"]') &&
+        ATTACH_ITEM[kind].test(el.getAttribute('aria-label') ?? el.textContent ?? '') &&
+        el.getBoundingClientRect().width > 0
+    ) ?? null
+  )
+}
+const attachMenuOpen = (): boolean => !!(attachItem('document') ?? attachItem('media'))
+
+/*
+ * After the file chooser: WhatsApp's attach menu may still be open behind it (always when
+ * the choice was cancelled). It is closed before it is shown again, so it does not pop up
+ * on its own. Only the menu: once files are picked WhatsApp shows its send preview
+ * instead, and that one is left alone.
+ */
+async function closeAttachMenu(): Promise<void> {
+  // Once per file chooser: a later timer must not close a menu the user opened.
+  if (!html().dataset.wmAttaching) return
+  await wait(300)
+  for (let i = 0; i < 3 && attachMenuOpen(); i++) {
+    const target = document.activeElement ?? document.body
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true }))
+    await wait(120)
+    if (attachMenuOpen()) {
+      const attach = attachButton()
+      if (attach) press(attach)
+      await wait(150)
+    }
+  }
+  delete html().dataset.wmAttaching
+}
+
 async function chooseFiles(kind: 'document' | 'media'): Promise<void> {
   const attach = attachButton()
   if (!attach) return notice('Abre una conversación para enviar archivos.')
-  // WhatsApp's menu stays out of sight until the file chooser closes and the window gets
-  // the focus back. It is not closed here: the file field lives inside it.
+  // WhatsApp's menu is opened out of sight. It is not closed before the chooser returns:
+  // the file field lives inside it.
   html().dataset.wmAttaching = '1'
-  const reveal = (): void => {
-    delete html().dataset.wmAttaching
-  }
   press(attach)
   for (let i = 0; i < 20; i++) {
     await wait(50)
     const input = fileInput(kind)
-    const item = input
-      ? null
-      : [...document.querySelectorAll<HTMLElement>('[role="application"] li, [role="menu"] [role="menuitem"], ul li')].find(
-          (el) =>
-            !el.closest('#pane-side, [role="row"]') &&
-            ATTACH_ITEM[kind].test(el.getAttribute('aria-label') ?? el.textContent ?? '') &&
-            el.getBoundingClientRect().width > 0
-        )
+    const item = input ? null : attachItem(kind)
     if (!input && !item) continue
-    window.addEventListener('focus', () => setTimeout(reveal, 300), { once: true })
-    setTimeout(reveal, 60_000)
+    window.addEventListener('focus', () => void closeAttachMenu(), { once: true })
+    setTimeout(() => void closeAttachMenu(), 120_000)
     if (input) input.click()
     else if (item) press(item)
     return
   }
   // Neither the field nor the item turned up: WhatsApp's own menu stays on screen.
-  reveal()
+  delete html().dataset.wmAttaching
   notice('Elige el tipo de archivo en el menú de WhatsApp.')
 }
 
