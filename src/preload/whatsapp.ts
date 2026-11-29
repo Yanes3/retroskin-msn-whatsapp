@@ -751,14 +751,25 @@ function tick(): void {
   placeOverlay()
 }
 
+/*
+ * Work only follows real changes, at most every 150 ms (typing, scrolling and WhatsApp's
+ * own animations change the DOM many times a second). The slow interval is a safety net
+ * for anything an observer misses; it used to run every 700 ms, idle or not.
+ */
+const MIN_TICK_GAP_MS = 150
 let scheduled = false
+let lastTick = 0
 const schedule = (): void => {
   if (scheduled) return
   scheduled = true
-  requestAnimationFrame(() => {
+  const run = (): void => {
     scheduled = false
+    lastTick = Date.now()
     tick()
-  })
+  }
+  const delay = MIN_TICK_GAP_MS - (Date.now() - lastTick)
+  if (delay > 0) setTimeout(() => requestAnimationFrame(run), delay)
+  else requestAnimationFrame(run)
 }
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -767,5 +778,7 @@ window.addEventListener('DOMContentLoaded', () => {
   tick()
   new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true })
   window.addEventListener('resize', schedule)
-  setInterval(tick, 700)
+  setInterval(() => {
+    if (Date.now() - lastTick > 1500) schedule()
+  }, 2000)
 })
