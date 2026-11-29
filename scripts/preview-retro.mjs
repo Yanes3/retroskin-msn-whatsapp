@@ -55,6 +55,7 @@ window.addEventListener('message', (e) => {
     settings = { ...settings, skin: e.data.skin }
     emit()
   }
+  if (e.data.action === 'menu') handlers.get('wa:show-menu')?.({}, e.data.menu)
   if (e.data.action === 'dark') {
     settings = { ...settings, msnDark: e.data.dark }
     emit()
@@ -140,6 +141,23 @@ document.getElementById('dark').onclick = () => {
   render()
   post({ action: 'dark', dark: settings.msnDark })
 }
+// Menu bar: a sample menu drawn in the frame, as the main process would send it.
+document.getElementById('root').addEventListener('click', (event) => {
+  const button = event.target.closest('[data-menu]')
+  if (!button) return
+  const r = button.getBoundingClientRect(), c = document.getElementById('content').getBoundingClientRect()
+  const items = [
+    { id: 1, label: 'Cambiar de skin', kind: 'normal', checked: false, enabled: true, submenu: [
+      { id: 2, label: 'MSN Messenger 7.5', kind: 'radio', checked: !settings.msnDark, enabled: true },
+      { id: 3, label: 'MSN Messenger 7.5 (oscuro)', kind: 'radio', checked: settings.msnDark, enabled: true } ] },
+    { id: 4, label: 'Enviar un zumbido', kind: 'normal', checked: false, enabled: true, accelerator: 'Ctrl+G' },
+    { id: 5, label: '', kind: 'separator', checked: false, enabled: true },
+    { id: 6, label: 'Sonidos', kind: 'checkbox', checked: true, enabled: true },
+    { id: 7, label: 'Invitar', kind: 'normal', checked: false, enabled: false },
+    { id: 8, label: 'Salir', kind: 'normal', checked: false, enabled: true }
+  ]
+  post({ action: 'menu', menu: { items, x: (r.left - c.left) / 0.9, y: 0 } })
+})
 document.getElementById('chat').onclick = () => post({ action: 'chat' })
 document.getElementById('font').onclick = () => post({ action: 'font' })
 document.getElementById('wink-in').onclick = () => post({ action: 'wink', dir: 'in', emoji: '💋' })

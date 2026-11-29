@@ -103,3 +103,97 @@ html[data-skin][data-wm-font] #app #main :is([data-wm-msg='out'] :is([data-testi
 html[data-skin] #main footer {
   margin-top: var(--wm-reserve) !important;
 }
+
+/* ------------------------------------------------ skin menus (drawn by the preload) */
+#wm-root > .wm-menu {
+  position: fixed;
+  z-index: 1000;
+  min-width: 150px;
+  padding: 2px;
+  font: 11px Tahoma, 'Segoe UI', Verdana, 'DejaVu Sans', sans-serif;
+  pointer-events: auto;
+  user-select: none;
+  cursor: default;
+}
+.wm-menu-item {
+  display: flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px 0 0;
+  white-space: nowrap;
+  outline: none;
+}
+.wm-menu-mark {
+  width: 20px;
+  flex: none;
+  text-align: center;
+  font-size: 10px;
+}
+.wm-menu-label {
+  flex: 1;
+  padding-right: 18px;
+}
+.wm-menu-extra {
+  flex: none;
+  min-width: 10px;
+  text-align: right;
+}
+.wm-menu-sep {
+  height: 1px;
+  margin: 3px 1px;
+}
+
+/* MSN on Windows XP */
+.wm-menu[data-skin='msn'] {
+  color: #000;
+  background: #fff;
+  border: 1px solid #aca899;
+  box-shadow: 2px 2px 3px rgba(0, 0, 0, 0.3);
+}
+.wm-menu[data-skin='msn'] .wm-menu-sep {
+  background: #aca899;
+}
+.wm-menu[data-skin='msn'] .wm-menu-item.wm-hot:not([aria-disabled]) {
+  color: #fff;
+  background: #316ac5;
+}
+.wm-menu[data-skin='msn'] .wm-menu-item[aria-disabled] {
+  color: #aca899;
+}
+html[data-wm-dark='1'] .wm-menu[data-skin='msn'] {
+  color: #e3e8f2;
+  background: #1b2233;
+  border-color: #3b4c6e;
+  box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.6);
+}
+html[data-wm-dark='1'] .wm-menu[data-skin='msn'] .wm-menu-sep {
+  background: #3b4c6e;
+}
+html[data-wm-dark='1'] .wm-menu[data-skin='msn'] .wm-menu-item.wm-hot:not([aria-disabled]) {
+  background: #2f5fb0;
+}
+html[data-wm-dark='1'] .wm-menu[data-skin='msn'] .wm-menu-item[aria-disabled] {
+  color: #5d6b85;
+}
+
+/* ICQ on Windows 98 */
+.wm-menu[data-skin='icq'] {
+  color: #000;
+  background: #c0c0c0;
+  font-family: 'Microsoft Sans Serif', Tahoma, Verdana, 'DejaVu Sans', sans-serif;
+  box-shadow: inset -1px -1px #000, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #fff;
+  padding: 3px;
+}
+.wm-menu[data-skin='icq'] .wm-menu-sep {
+  height: 2px;
+  background: none;
+  box-shadow: inset 0 1px #808080, inset 0 -1px #fff;
+}
+.wm-menu[data-skin='icq'] .wm-menu-item.wm-hot:not([aria-disabled]) {
+  color: #fff;
+  background: #000080;
+}
+.wm-menu[data-skin='icq'] .wm-menu-item[aria-disabled] {
+  color: #808080;
+  text-shadow: 1px 1px #fff;
+}

@@ -14,7 +14,7 @@ import {
   WebContentsView,
   type MenuItemConstructorOptions
 } from 'electron'
-import type { MenuId, Rect, Settings, SkinId, SoundId, WaState } from '@shared/types'
+import type { MenuId, Rect, Settings, SkinId, SkinMenuItem, SoundId, WaState } from '@shared/types'
 import { CHAT_FONTS, ICQ_STATUS_LABEL, MSN_STATUS_LABEL, type ChatFont, type IcqStatus, type MsnStatus } from '@shared/types'
 import { WINKS } from '@shared/winks'
 import winksCss from '@wa/css/winks.css?raw'
@@ -265,6 +265,12 @@ function registerSidebarEvents(): void {
     const zoom = wa!.webContents.getZoomFactor()
     popup(request.menu, contentRect.x + request.x * zoom, contentRect.y + request.y * zoom)
   })
+  ipcMain.on('wa:menu-pick', (event, id: number) => {
+    if (event.sender !== wa?.webContents || !Number.isInteger(id)) return
+    const action = menuActions.get(id)
+    menuActions = new Map()
+    action?.()
+  })
   ipcMain.on('wa:open-options', (event) => {
     if (event.sender === wa?.webContents) sendShell('dialog', 'options')
   })
@@ -502,9 +508,50 @@ function icqStatusItems(): MenuItemConstructorOptions[] {
   }))
 }
 
+/*
+ * Skin menus. Native menus follow the desktop theme (GTK on Linux), nothing like XP or
+ * Windows 98. While WhatsApp is on screen the menu is drawn inside its view, which covers
+ * the window below the menu bar, in the skin's own style; the click handlers stay here and
+ * the view only sends back the id of the chosen item. Otherwise the native menu is used.
+ */
+let menuActions = new Map<number, () => void>()
+
+function serializeMenu(template: MenuItemConstructorOptions[]): SkinMenuItem[] {
+  return template.map((item) => {
+    const id = menuActions.size + 1
+    const click = item.click
+    if (click) menuActions.set(id, () => (click as () => void)())
+    else menuActions.set(id, () => undefined)
+    const kind = item.type === 'separator' || item.type === 'checkbox' || item.type === 'radio' ? item.type : 'normal'
+    return {
+      id,
+      label: String(item.label ?? ''),
+      kind,
+      checked: !!item.checked,
+      enabled: item.enabled !== false,
+      accelerator: typeof item.accelerator === 'string' ? item.accelerator : undefined,
+      submenu: Array.isArray(item.submenu) ? serializeMenu(item.submenu as MenuItemConstructorOptions[]) : undefined
+    }
+  })
+}
+
 function popup(id: MenuId, x: number, y: number): void {
   if (!win) return
   const template = id === 'status' && settings().skin === 'icq' ? icqStatusItems() : buildMenu(id)
+  const inView =
+    wa && waVisible && waState === 'ready' && settings().skin !== 'off' &&
+    x >= contentRect.x && x < contentRect.x + contentRect.width && y >= contentRect.y - 1 && y < contentRect.y + contentRect.height
+  if (inView && wa) {
+    menuActions = new Map()
+    const zoom = wa.webContents.getZoomFactor()
+    sendWa('wa:show-menu', {
+      items: serializeMenu(template),
+      x: (x - contentRect.x) / zoom,
+      y: Math.max(0, (y - contentRect.y) / zoom)
+    })
+    wa.webContents.focus()
+    return
+  }
   Menu.buildFromTemplate(template).popup({ window: win, x: Math.round(x), y: Math.round(y) })
 }
 

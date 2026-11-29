@@ -5,7 +5,7 @@
  * types *ZUMBIDO* in the composer and presses send.
  */
 import { ipcRenderer } from 'electron'
-import { CHAT_FONTS, NUDGE_TEXT, type Settings, type SkinId, type WaState } from '@shared/types'
+import { CHAT_FONTS, NUDGE_TEXT, type Settings, type SkinId, type SkinMenuItem, type WaState } from '@shared/types'
 import { WINKS, winkFor, type Wink } from '@shared/winks'
 import { activitiesIcon, filesIcon, gamesIcon, icqFlower, inviteIcon, msnLogo, nudgeIcon, samplePicture, smileyIcon, svgUrl, voiceIcon, webcamIcon, winkIcon } from '@shared/icons'
 import { sidebarProfile, sidebarFooter, sidebarTools } from '@shared/sidebar'
@@ -29,6 +29,7 @@ ipcRenderer.on('wa:settings', (_event, next: Settings) => {
 ipcRenderer.on('wa:send-nudge', () => void sendNudge())
 ipcRenderer.on('wa:send-wink', (_event, id: string) => void sendWink(id))
 ipcRenderer.on('wa:focus-search', () => focusSearch())
+ipcRenderer.on('wa:show-menu', (_event, menu: { items: SkinMenuItem[]; x: number; y: number }) => showMenu(menu.items, menu.x, menu.y))
 
 function applySkin(): void {
   const root = html()
@@ -58,6 +59,112 @@ function applySkin(): void {
 const setData = (el: HTMLElement, key: string, value: string): void => {
   if (el.dataset[key] !== value) el.dataset[key] = value
 }
+
+/* ------------------------------------------------------------------ menus */
+
+/*
+ * Menus in the skin's style (XP for MSN, Windows 98 for ICQ). The main process sends the
+ * items; a pick sends back only the item's id, and the action runs there.
+ */
+let menuStack: HTMLElement[] = []
+
+function closeMenus(): void {
+  menuStack.forEach((m) => m.remove())
+  menuStack = []
+}
+
+function menuPanel(items: SkinMenuItem[], x: number, y: number, depth: number): HTMLElement {
+  const panel = document.createElement('div')
+  panel.className = 'wm-menu'
+  panel.setAttribute('role', 'menu')
+  panel.dataset.skin = skin()
+  for (const item of items) {
+    if (item.kind === 'separator') {
+      panel.appendChild(Object.assign(document.createElement('div'), { className: 'wm-menu-sep' }))
+      continue
+    }
+    const row = document.createElement('div')
+    row.className = 'wm-menu-item'
+    row.setAttribute('role', item.kind === 'normal' ? 'menuitem' : item.kind === 'radio' ? 'menuitemradio' : 'menuitemcheckbox')
+    row.tabIndex = -1
+    if (!item.enabled) row.setAttribute('aria-disabled', 'true')
+    if (item.kind !== 'normal') row.setAttribute('aria-checked', String(item.checked))
+    const mark = document.createElement('span')
+    mark.className = 'wm-menu-mark'
+    mark.textContent = item.checked ? (item.kind === 'radio' ? '●' : '✓') : ''
+    const label = document.createElement('span')
+    label.className = 'wm-menu-label'
+    label.textContent = item.label
+    const extra = document.createElement('span')
+    extra.className = 'wm-menu-extra'
+    extra.textContent = item.submenu ? '▸' : item.accelerator?.replace('CmdOrCtrl', 'Ctrl') ?? ''
+    row.append(mark, label, extra)
+    const openSub = (): void => {
+      menuStack.slice(depth + 1).forEach((m) => m.remove())
+      menuStack = menuStack.slice(0, depth + 1)
+      if (!item.submenu || !item.enabled) return
+      const r = row.getBoundingClientRect()
+      const sub = menuPanel(item.submenu, r.right - 3, r.top - 3, depth + 1)
+      // Not enough room on the right: open to the left.
+      if (r.right + sub.offsetWidth > innerWidth) sub.style.left = `${Math.max(0, r.left - sub.offsetWidth + 3)}px`
+    }
+    row.addEventListener('mouseenter', () => {
+      panel.querySelectorAll('.wm-menu-item.wm-hot').forEach((el) => el.classList.remove('wm-hot'))
+      row.classList.add('wm-hot')
+      openSub()
+    })
+    row.addEventListener('click', () => {
+      if (!item.enabled) return
+      if (item.submenu) return openSub()
+      closeMenus()
+      ipcRenderer.send('wa:menu-pick', item.id)
+    })
+    panel.appendChild(row)
+  }
+  panel.addEventListener('mousedown', (event) => event.preventDefault())
+  ;(overlay ?? document.body).appendChild(panel)
+  menuStack.push(panel)
+  // Keep it inside the view.
+  panel.style.left = `${Math.max(0, Math.min(x, innerWidth - panel.offsetWidth - 2))}px`
+  panel.style.top = `${Math.max(0, Math.min(y, innerHeight - panel.offsetHeight - 2))}px`
+  return panel
+}
+
+function showMenu(items: SkinMenuItem[], x: number, y: number): void {
+  closeMenus()
+  if (!items.length) return
+  const panel = menuPanel(items, x, y, 0)
+  panel.querySelector<HTMLElement>('.wm-menu-item:not([aria-disabled])')?.classList.add('wm-hot')
+}
+
+window.addEventListener('mousedown', (event) => {
+  if (menuStack.length && !(event.target as Element | null)?.closest?.('.wm-menu')) closeMenus()
+}, true)
+window.addEventListener('blur', closeMenus)
+window.addEventListener('resize', closeMenus)
+window.addEventListener('keydown', (event) => {
+  if (!menuStack.length) return
+  const panel = menuStack[menuStack.length - 1]
+  const rows = [...panel.querySelectorAll<HTMLElement>('.wm-menu-item:not([aria-disabled])')]
+  const hot = panel.querySelector<HTMLElement>('.wm-menu-item.wm-hot')
+  const index = hot ? rows.indexOf(hot) : -1
+  const move = (to: number): void => {
+    hot?.classList.remove('wm-hot')
+    rows[(to + rows.length) % rows.length]?.classList.add('wm-hot')
+  }
+  event.preventDefault()
+  event.stopImmediatePropagation()
+  if (event.key === 'ArrowDown') move(index + 1)
+  else if (event.key === 'ArrowUp') move(index - 1)
+  else if (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowRight') {
+    if (hot && (event.key !== 'ArrowRight' || hot.querySelector('.wm-menu-extra')?.textContent === '▸')) {
+      hot.click()
+      menuStack[menuStack.length - 1]?.querySelector('.wm-menu-item:not([aria-disabled])')?.classList.add('wm-hot')
+    }
+  } else if (event.key === 'Escape' || event.key === 'ArrowLeft') {
+    if (menuStack.length > 1 || event.key === 'Escape') menuStack.pop()?.remove()
+  }
+}, true)
 
 /* ----------------------------------------------------------------- overlay */
 

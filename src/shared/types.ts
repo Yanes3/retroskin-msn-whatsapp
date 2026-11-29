@@ -51,6 +51,17 @@ export interface Rect {
 
 export type MenuId = 'file' | 'contacts' | 'actions' | 'tools' | 'help' | 'status' | 'icq-main' | 'icq-services' | 'skin' | 'font' | 'winks'
 
+/** A menu item sent to the WhatsApp view, which draws the menu in the skin's style. */
+export interface SkinMenuItem {
+  id: number
+  label: string
+  kind: 'normal' | 'checkbox' | 'radio' | 'separator'
+  checked: boolean
+  enabled: boolean
+  accelerator?: string
+  submenu?: SkinMenuItem[]
+}
+
 export interface ToastData {
   skin: SkinId
   kind: 'message' | 'online' | 'nudge'
