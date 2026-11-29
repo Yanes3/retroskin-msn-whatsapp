@@ -88,7 +88,7 @@ function buildOverlay(): void {
   } else if (s === 'msn') {
     overlay.innerHTML = `
       <div id="wm-login"><span class="wm-logo">${msnLogo(48)}</span>
-        <div><b>Iniciar sesión</b><span>Escaneá el código con WhatsApp en tu teléfono para iniciar sesión en Messenger.</span></div></div>
+        <div><b>Iniciar sesión</b><span>Escanea el código con WhatsApp en tu teléfono para iniciar sesión en Messenger.</span></div></div>
       <div id="wm-status"></div>
       <div id="wm-bar">
         <button id="wm-font" data-wm-menu="font" title="Cambiar la fuente"><b>A</b> Fuente</button>
@@ -495,10 +495,10 @@ async function sendWink(id: string): Promise<void> {
   if (!wink) return
   const english = skin() === 'icq'
   const box = composer()
-  if (!box) return notice(english ? 'Open a conversation to send a wink.' : 'Abrí una conversación para enviar un guiño.')
+  if (!box) return notice(english ? 'Open a conversation to send a wink.' : 'Abre una conversación para enviar un guiño.')
   if (Date.now() - lastWink < 2000) return
   if ((box.textContent ?? '').trim() || box.querySelector('img')) {
-    return notice(english ? 'Send or clear what you are typing first.' : 'Enviá o borrá lo que estás escribiendo antes del guiño.')
+    return notice(english ? 'Send or clear what you are typing first.' : 'Envía o borra lo que estás escribiendo antes del guiño.')
   }
   lastWink = Date.now()
   box.focus()
@@ -531,11 +531,11 @@ function pressSend(): void {
 
 async function sendNudge(): Promise<void> {
   const box = composer()
-  if (!box) return notice('Abrí una conversación para enviar un zumbido.')
+  if (!box) return notice('Abre una conversación para enviar un zumbido.')
   if (Date.now() - lastNudge < NUDGE_COOLDOWN_MS) {
-    return notice(skin() === 'icq' ? 'Esperá un poco antes de otro zumbido.' : 'No podés enviar zumbidos con tanta frecuencia.')
+    return notice(skin() === 'icq' ? 'Espera un poco antes de otro zumbido.' : 'No puedes enviar zumbidos con tanta frecuencia.')
   }
-  if ((box.textContent ?? '').trim()) return notice('Enviá o borrá lo que estás escribiendo antes del zumbido.')
+  if ((box.textContent ?? '').trim()) return notice('Envía o borra lo que estás escribiendo antes del zumbido.')
   lastNudge = Date.now()
   box.focus()
   document.execCommand('insertText', false, `*${NUDGE_TEXT}*`)

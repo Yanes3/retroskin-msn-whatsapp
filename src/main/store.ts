@@ -92,7 +92,7 @@ export function ensureSoundsDir(): string {
     writeFileSync(
       readme,
       [
-        'Poné acá tus propios sonidos y la app los usa en lugar de los originales que trae.',
+        'Pon aquí tus propios sonidos y la app los usa en lugar de los originales que trae.',
         '',
         'msn/message.wav  -> mensaje nuevo',
         'msn/nudge.wav    -> zumbido',
