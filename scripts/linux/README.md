@@ -1,13 +1,25 @@
 # Retro Messenger para WhatsApp
 
-WhatsApp Web con la cara de **MSN Messenger 7.5** o **ICQ 2000b**. La versión 0.2.5 trae estas mejoras:
+WhatsApp Web con la cara de **MSN Messenger 7.5** o **ICQ 2000b**.
 
-- Modo oscuro para la skin de MSN.
-- Notificaciones del sistema con la foto del contacto. Aparecen en la esquina y siguen el tema de Omarchy.
-- Ya no le roba el foco ni el cursor a lo que estés usando en Hyprland/Omarchy cuando llega un mensaje o un zumbido.
-- Letra Tahoma incluida (la libre de Wine), así se ve como MSN aunque Linux no tenga la de Windows.
-- Barra de la conversación como MSN 7.5 (Enviar archivos, Voz, Cámara web), botón Enviar al lado del cuadro, sin horas en cada mensaje (aparecen al pasar el mouse).
-- Lista de contactos compacta, menús con estilo Windows XP y zumbido que sacude también en Hyprland.
+## Novedades de la versión 0.2.6
+
+- **Rediseño de MSN 7.5:** franjas de título azules, lista de contactos bajo "Contactos", historial y caja de texto hundidos como en el original, y modo oscuro rehecho con la misma paleta.
+- **ICQ oscuro:** nueva skin *ICQ 2000b (oscuro)*, el Windows 98 en gris carbón. Se elige en el menú de skins.
+- **Todo al 115 %:** las tres skins usan el mismo tamaño y la lista de contactos se lee mejor.
+- **Solo el botón X:** en Linux la ventana muestra solo el botón de cerrar. Minimizar y maximizar no tienen sentido en un gestor en mosaico como Hyprland.
+- **Enviar archivos:** abre un menú propio (*Enviar un archivo…* / *Enviar fotos o videos…*). Ya no se abre el menú de WhatsApp Web, ni se vuelve a abrir solo al cancelar o terminar.
+- **Botones que ahora funcionan:** *Buscar un contacto* y *Personaliza tu Messenger*.
+- **Botones quitados:** Invitar, Actividades y Juegos, que no hacían nada.
+- **Alineación:** el botón Enviar queda a la altura de la caja de texto y las imágenes para mostrar quedan centradas en su columna.
+- **ICQ:** arreglado el botón **+** (nuevo chat), que mostraba franjas verdes.
+
+### De la versión 0.2.5
+
+- Notificaciones del sistema con la foto del contacto, con el tema de Omarchy.
+- No le roba el foco a lo que estés usando cuando llega un mensaje o un zumbido.
+- Letra Tahoma incluida (la libre de Wine).
+- Zumbido que sacude la ventana también en Hyprland.
 - Al cerrar la ventana sigue en la bandeja, como MSN (se puede desactivar en Herramientas).
 
 ## Requisitos
@@ -17,10 +29,10 @@ WhatsApp Web con la cara de **MSN Messenger 7.5** o **ICQ 2000b**. La versión 0
 
 ## Instalación
 
-1. Descomprime el zip y entra en la carpeta. Si lo bajaste en Descargas:
+1. Descomprime el zip y entra en la carpeta. Si lo bajaste en Descargas (en Omarchy suele ser `~/Downloads`):
 
    ```bash
-   cd ~/Descargas
+   cd ~/Downloads
    unzip Retro-Messenger-linux.zip
    cd Retro-Messenger-linux
    ```
@@ -50,7 +62,7 @@ WhatsApp Web con la cara de **MSN Messenger 7.5** o **ICQ 2000b**. La versión 0
 
 ## Actualizar
 
-Si te pasan una versión nueva, descomprímela y vuelve a ejecutar `./instalar.sh`. Tu sesión de WhatsApp se mantiene.
+Si te pasan una versión nueva, descomprímela y vuelve a ejecutar `./instalar.sh`. El instalador cierra la app si está abierta, reemplaza el programa y mantiene tu sesión de WhatsApp y tus ajustes. Si borraste la carpeta vieja no pasa nada: no hace falta desinstalar antes.
 
 ## Desinstalar
 
@@ -67,7 +79,8 @@ rm -rf ~/.config/retro-messenger-whatsapp
 ## Problemas comunes
 
 - **No aparece en el lanzador:** cierra sesión y vuelve a entrar, o ejecuta `update-desktop-database ~/.local/share/applications`.
-- **La ventana sale en blanco:** ciérrala con `pkill -f retro-messenger` y ábrela de nuevo.
+- **La ventana sale en blanco:** ciérrala con `pkill -x retro-messenger` y ábrela de nuevo.
+- **Un botón no hace nada:** con la app abierta presiona **Ctrl+Shift+D**. Se guarda `~/.config/retro-messenger-whatsapp/diag.json`, que tiene solo la estructura de la página, sin mensajes ni nombres. Pásaselo a quien te dio la app.
 
 ## Privacidad
 
