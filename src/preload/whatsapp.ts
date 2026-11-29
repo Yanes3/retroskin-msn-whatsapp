@@ -67,6 +67,8 @@ const setData = (el: HTMLElement, key: string, value: string): void => {
  * items; a pick sends back only the item's id, and the action runs there.
  */
 let menuStack: HTMLElement[] = []
+/** Menus opened by the overlay itself (negative ids): their actions run here, not in main. */
+const localActions = new Map<number, () => void>()
 
 function closeMenus(): void {
   menuStack.forEach((m) => m.remove())
@@ -117,6 +119,8 @@ function menuPanel(items: SkinMenuItem[], x: number, y: number, depth: number): 
       if (!item.enabled) return
       if (item.submenu) return openSub()
       closeMenus()
+      const local = localActions.get(item.id)
+      if (local) return local()
       ipcRenderer.send('wa:menu-pick', item.id)
     })
     panel.appendChild(row)
@@ -132,6 +136,7 @@ function menuPanel(items: SkinMenuItem[], x: number, y: number, depth: number): 
 
 function showMenu(items: SkinMenuItem[], x: number, y: number): void {
   closeMenus()
+  if (!items.some((item) => item.id < 0)) localActions.clear()
   if (!items.length) return
   const panel = menuPanel(items, x, y, 0)
   panel.querySelector<HTMLElement>('.wm-menu-item:not([aria-disabled])')?.classList.add('wm-hot')
@@ -238,7 +243,7 @@ function buildOverlay(): void {
   part('wm-send')?.addEventListener('click', () => pressSend())
   part('wm-convo-tools')?.addEventListener('click', (event) => {
     const tool = (event.target as HTMLElement).closest<HTMLElement>('[data-wm-tool]')
-    if (tool) runTool(tool.dataset.wmTool ?? '')
+    if (tool) runTool(tool.dataset.wmTool ?? '', tool)
   })
   lastPics = { contact: '', own: '' }
 }
@@ -576,11 +581,77 @@ function attachButton(): HTMLElement | null {
   )
 }
 
-function runTool(tool: string): void {
+/*
+ * Enviar archivos, as in Messenger: a short menu, then straight to the file chooser.
+ * WhatsApp only offers its own attach menu at the bottom of the chat; it is opened out
+ * of sight and the file field of the chosen kind is pressed. The click on the menu
+ * still counts as the user's, which the browser asks for before a file chooser opens.
+ */
+function filesMenu(anchor: HTMLElement): void {
+  const r = anchor.getBoundingClientRect()
+  localActions.clear()
+  localActions.set(-1, () => void chooseFiles('document'))
+  localActions.set(-2, () => void chooseFiles('media'))
+  showMenu(
+    [
+      { id: -1, label: 'Enviar un archivo…', kind: 'normal', checked: false, enabled: true },
+      { id: -2, label: 'Enviar fotos o videos…', kind: 'normal', checked: false, enabled: true }
+    ],
+    r.left,
+    r.bottom
+  )
+}
+
+const MEDIA_ACCEPT = /image|video/i
+const ATTACH_ITEM: Record<'document' | 'media', RegExp> = {
+  document: /documento|document/i,
+  media: /fotos|photos|im[aá]genes|images|media/i
+}
+
+function fileInput(kind: 'document' | 'media'): HTMLInputElement | null {
+  const inputs = [...document.querySelectorAll<HTMLInputElement>('input[type="file"]')]
+  return (
+    inputs.find((i) => (kind === 'media' ? MEDIA_ACCEPT.test(i.accept) : !MEDIA_ACCEPT.test(i.accept) || i.accept.includes('*'))) ?? null
+  )
+}
+
+async function chooseFiles(kind: 'document' | 'media'): Promise<void> {
+  const attach = attachButton()
+  if (!attach) return notice('Abre una conversación para enviar archivos.')
+  // WhatsApp's menu stays out of sight until the file chooser closes and the window gets
+  // the focus back. It is not closed here: the file field lives inside it.
+  html().dataset.wmAttaching = '1'
+  const reveal = (): void => {
+    delete html().dataset.wmAttaching
+  }
+  press(attach)
+  for (let i = 0; i < 20; i++) {
+    await wait(50)
+    const input = fileInput(kind)
+    const item = input
+      ? null
+      : [...document.querySelectorAll<HTMLElement>('[role="application"] li, [role="menu"] [role="menuitem"], ul li')].find(
+          (el) =>
+            !el.closest('#pane-side, [role="row"]') &&
+            ATTACH_ITEM[kind].test(el.getAttribute('aria-label') ?? el.textContent ?? '') &&
+            el.getBoundingClientRect().width > 0
+        )
+    if (!input && !item) continue
+    window.addEventListener('focus', () => setTimeout(reveal, 300), { once: true })
+    setTimeout(reveal, 60_000)
+    if (input) input.click()
+    else if (item) press(item)
+    return
+  }
+  // Neither the field nor the item turned up: WhatsApp's own menu stays on screen.
+  reveal()
+  notice('Elige el tipo de archivo en el menú de WhatsApp.')
+}
+
+function runTool(tool: string, button?: HTMLElement): void {
   if (tool === 'files') {
-    const attach = attachButton()
-    if (attach) return press(attach)
-    return notice('Abre una conversación para enviar archivos.')
+    if (!attachButton()) return notice('Abre una conversación para enviar archivos.')
+    return filesMenu(button ?? part('wm-convo-tools') ?? document.body)
   }
   if (tool === 'voice' || tool === 'webcam') {
     const button = headerButton(tool === 'voice' ? 'voice' : 'video') ?? headerButton('voice')
@@ -763,8 +834,10 @@ async function sendNudge(): Promise<void> {
 
 function focusSearch(): void {
   const box = first<HTMLElement>(SEL.searchBox)
-  box?.focus()
-  box?.click()
+  if (!box) return notice('No encontré el buscador de WhatsApp.')
+  box.scrollIntoView({ block: 'nearest' })
+  press(box)
+  box.focus()
 }
 
 const editField = (event: Event): HTMLElement | null =>
@@ -833,6 +906,80 @@ window.addEventListener(
     event.preventDefault()
     event.stopPropagation()
     button.click()
+  },
+  true
+)
+
+/*
+ * The contact list's footer (Buscar un contacto, Personaliza tu Messenger) shares its
+ * container with WhatsApp's own layers, and an invisible one (notices, toasts) can sit
+ * over the bottom of the window and take the click. A click that lands there, on the
+ * footer's area but outside WhatsApp's panes and dialogs, goes to the footer button
+ * under the pointer instead.
+ */
+const WA_SURFACES = '#side, #main, [role="dialog"], [role="application"], [data-animate-modal-popup], .wm-menu'
+window.addEventListener(
+  'click',
+  (event) => {
+    const footer = part('wm-side-footer')
+    const target = event.target as Element | null
+    if (!footer || !overlay?.classList.contains('wm-sidebar') || !target || footer.contains(target)) return
+    if (target.closest?.(WA_SURFACES)) return
+    const hit = [...footer.querySelectorAll<HTMLElement>('[data-wm-action], [data-wm-menu]')].find((el) => {
+      const r = el.getBoundingClientRect()
+      return event.clientX >= r.left && event.clientX < r.right && event.clientY >= r.top && event.clientY < r.bottom
+    })
+    if (!hit) return
+    event.preventDefault()
+    event.stopPropagation()
+    hit.click()
+  },
+  true
+)
+
+/*
+ * Ctrl+Shift+D: a description of what sits under each skin button and which search
+ * boxes WhatsApp has, written to diag.json in the app's folder. Only the page's
+ * structure (tags, ids, data-testid, roles, aria labels of controls) is recorded,
+ * never message text, names or pictures.
+ */
+function describe(el: Element): string {
+  const attr = (name: string): string => (el.getAttribute(name) ? `[${name}="${el.getAttribute(name)?.slice(0, 40)}"]` : '')
+  const style = getComputedStyle(el)
+  return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${attr('data-testid')}${attr('role')}${attr('data-icon')} z=${style.zIndex} pe=${style.pointerEvents}`
+}
+function diagnose(): void {
+  const probe = (el: Element | null): unknown => {
+    if (!el) return null
+    const r = el.getBoundingClientRect()
+    const x = r.left + r.width / 2
+    const y = r.top + r.height / 2
+    return { rect: [r.left, r.top, r.width, r.height].map(Math.round), stack: document.elementsFromPoint(x, y).slice(0, 6).map(describe) }
+  }
+  const buttons: Record<string, unknown> = {}
+  overlay?.querySelectorAll<HTMLElement>('[data-wm-action], [data-wm-menu], [data-wm-tool], #wm-send').forEach((el) => {
+    buttons[el.dataset.wmAction ?? el.dataset.wmMenu ?? el.dataset.wmTool ?? el.id] = probe(el)
+  })
+  const fields = [...document.querySelectorAll('#side input, #side [contenteditable="true"], #side [role="textbox"], #side [role="searchbox"]')].map(
+    (el) => `${describe(el)} aria-label="${el.getAttribute('aria-label') ?? ''}" placeholder="${el.getAttribute('placeholder') ?? ''}"`
+  )
+  const footer = document.querySelector(SEL.footer)
+  const footerButtons = footer
+    ? [...footer.querySelectorAll('button, [role="button"]')].map((b) => `${describe(b)} wm=${(b as HTMLElement).dataset.wmFooterBtn ?? ''} label="${b.getAttribute('aria-label') ?? ''}"`)
+    : []
+  const fileInputs = [...document.querySelectorAll('input[type="file"]')].map((i) => `accept="${i.getAttribute('accept') ?? ''}" multiple=${(i as HTMLInputElement).multiple}`)
+  const layers = [...overlayHost().children].map(describe)
+  ipcRenderer.send('wa:diag', { at: new Date().toISOString(), state, skin: skin(), buttons, fields, footerButtons, fileInputs, layers })
+  notice('Diagnóstico guardado.')
+}
+window.addEventListener(
+  'keydown',
+  (event) => {
+    if (event.ctrlKey && event.shiftKey && !event.altKey && event.key.toLowerCase() === 'd') {
+      event.preventDefault()
+      event.stopPropagation()
+      diagnose()
+    }
   },
   true
 )

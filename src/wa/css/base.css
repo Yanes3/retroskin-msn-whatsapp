@@ -197,3 +197,8 @@ html[data-wm-dark='1'] .wm-menu[data-skin='msn'] .wm-menu-item[aria-disabled] {
   color: #808080;
   text-shadow: 1px 1px #fff;
 }
+
+/* Enviar archivos: WhatsApp's attach menu is opened out of sight (see chooseFiles). */
+html[data-wm-attaching='1'] :is([role='application'], [data-animate-dropdown-item]) {
+  opacity: 0 !important;
+}

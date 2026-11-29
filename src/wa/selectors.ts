@@ -22,7 +22,15 @@ export const SEL = {
   listTitle: '[data-testid="cell-frame-title"] span[title]',
   listPreview: '[data-testid="last-msg-status"]',
   unreadBadge: '[data-testid="icon-unread-count"]',
-  searchBox: ['[data-testid="chat-list-search-container"] input', '#side input[role="textbox"]', '#side div[contenteditable="true"]'],
+  searchBox: [
+    '[data-testid="chat-list-search-container"] input',
+    '[data-testid="chat-list-search"]',
+    '#side input[role="textbox"]',
+    '#side [role="searchbox"]',
+    '#side input[type="text"]',
+    '#side div[contenteditable="true"]',
+    '#side input'
+  ],
   /** Own profile picture: the "You" button at the bottom of the left rail. */
   ownPicture: ['[data-testid="navbar-footer-section"] img', '[data-navbar-item-index] img[src*="cdn.whatsapp"]'],
 
