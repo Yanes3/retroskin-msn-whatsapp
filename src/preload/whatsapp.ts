@@ -526,7 +526,15 @@ function markMessages(chatName: string): void {
     if (out) return
     if (nudge) ipcRenderer.send('wa:nudge-received', { name: sender, picture: contactPicture() })
     else if (!document.hasFocus()) {
-      ipcRenderer.send('wa:incoming', { name: sender, preview: (text?.textContent ?? '').trim().slice(0, 120), openChat: true, picture: contactPicture() })
+      // The chat list names what arrived (voice note, sticker...) once it catches up.
+      const raw = (text?.textContent ?? '').trim()
+      const picture = contactPicture()
+      setTimeout(() => {
+        const fromList = listSummary(chatName).replace(new RegExp(`^${escapeRe(sender)}:\\s*`), '')
+        const own = summarize(bubble, raw)
+        const preview = own === NEW_MESSAGE && fromList ? fromList : own
+        ipcRenderer.send('wa:incoming', { name: sender, preview, openChat: true, picture })
+      }, 400)
     }
   })
 }
@@ -828,11 +836,61 @@ function watchChatList(): void {
       const preview = (status?.getAttribute('title') || status?.textContent || '').trim()
       const nudge = new RegExp(`(^|:\\s*)\\*?${NUDGE_TEXT}\\*?$`).test(preview)
       if (nudge) ipcRenderer.send('wa:nudge-received', { name, picture: rowPicture(avatar) })
-      else ipcRenderer.send('wa:incoming', { name, preview: preview.slice(0, 120), openChat: name === currentChat, picture: rowPicture(avatar) })
+      else ipcRenderer.send('wa:incoming', { name, preview: summarize(status?.parentElement ?? status, preview), openChat: name === currentChat, picture: rowPicture(avatar) })
     }
   }
   unreadByChat = next
   listSeeded = true
+}
+
+/*
+ * What a notification says: the text, or, for what has none, a short name of what it is
+ * ("🎤 Mensaje de voz", "✨ Sticker", "📷 Foto" + caption). WhatsApp marks each kind with
+ * an icon (data-icon or an svg title); the delivery ticks and clocks are not kinds.
+ */
+const NEW_MESSAGE = 'Nuevo mensaje'
+const MEDIA: [RegExp, string][] = [
+  [/call/i, '📞 Llamada'],
+  [/ptt|audio|mic/i, '🎤 Mensaje de voz'],
+  [/sticker/i, '✨ Sticker'],
+  [/gif/i, '🎞️ GIF'],
+  [/video/i, '🎬 Video'],
+  [/image|camera|photo/i, '📷 Foto'],
+  [/document|\bdoc|file/i, '📄 Documento'],
+  [/location/i, '📍 Ubicación'],
+  [/vcard|contact/i, '👤 Contacto'],
+  [/poll/i, '📊 Encuesta']
+]
+const KEEPS_CAPTION = new Set(['📷 Foto', '🎬 Video', '📄 Documento'])
+const NOT_A_KIND = /check|ack|time|clock|muted|chevron|down|tail|forward|unread|star|pinned|reply|context|menu/i
+const escapeRe = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+function summarize(el: Element | null | undefined, raw: string): string {
+  const marks = el
+    ? [...el.querySelectorAll('[data-icon], [data-testid], svg title')]
+        .filter((n) => !n.closest('[data-testid="quoted-message"]'))
+        .map((n) => n.getAttribute('data-icon') ?? (n.tagName.toLowerCase() === 'title' ? n.textContent : n.getAttribute('data-testid')) ?? '')
+        .filter((m) => m && !NOT_A_KIND.test(m))
+    : []
+  const media = MEDIA.find(([re]) => marks.some((m) => re.test(m)))?.[1]
+  const text = raw.replace(/\s+/g, ' ').trim()
+  if (!media) return text.slice(0, 120) || NEW_MESSAGE
+  // Groups put the author first ("Ana: …"); a voice note's preview is just its length.
+  const author = /^([^:\d][^:]{0,39}):\s*/.exec(text)?.[0] ?? ''
+  const rest = text.slice(author.length).replace(/^\d{1,2}:\d{2}$/, '').trim()
+  const caption = KEEPS_CAPTION.has(media) && rest && !/^(photo|foto|video|vídeo|document|documento|gif|sticker)$/i.test(rest) ? ` ${rest}` : ''
+  return `${author}${media}${caption}`.slice(0, 120)
+}
+
+/** The chat list's line for a chat, summarized. */
+function listSummary(name: string): string {
+  for (const row of document.querySelectorAll<HTMLElement>(SEL.listRows)) {
+    if (row.querySelector(SEL.listTitle)?.getAttribute('title') !== name) continue
+    const status = row.querySelector(SEL.listPreview)
+    if (!status) return ''
+    return summarize(status.parentElement ?? status, (status.getAttribute('title') || status.textContent || '').trim())
+  }
+  return ''
 }
 
 /* ------------------------------------------------------------------- winks */
