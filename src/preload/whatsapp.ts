@@ -393,6 +393,7 @@ function placeOverlay(): void {
       composer()
     const b = box?.getBoundingClientRect()
     if (b && b.height > 0) Object.assign(vars, { 'compose-top': b.top, 'compose-height': b.height })
+    if (skin() !== 'off') liftFooterPanels(footer, f.top)
     const title = part('wm-chat-title')
     const name = headerInfo().name
     const caption = skin() === 'icq' ? `Message Session - ${name}` : `${name} - Conversación`
@@ -401,6 +402,25 @@ function placeOverlay(): void {
   for (const [name, value] of Object.entries(vars)) {
     const css = `${Math.round(value)}px`
     if (overlay.style.getPropertyValue(`--wm-${name}`) !== css) overlay.style.setProperty(`--wm-${name}`, css)
+  }
+}
+
+/*
+ * WhatsApp hangs some panels from the top of the composer: the "replying to" preview, the
+ * link preview. They float over the space the skin keeps for its toolbar and status line,
+ * so those bars covered them. Each such panel is tagged and the CSS lifts it above the bars.
+ */
+function liftFooterPanels(footer: HTMLElement, top: number): void {
+  const candidates = [
+    ...footer.querySelectorAll<HTMLElement>('*'),
+    ...[...(footer.parentElement?.children ?? [])].filter((el): el is HTMLElement => el !== footer && el instanceof HTMLElement)
+  ]
+  for (const el of candidates) {
+    if (el.dataset.wmLift || el.parentElement?.closest('[data-wm-lift]')) continue
+    const r = el.getBoundingClientRect()
+    if (r.height < 20 || r.width < 120 || r.bottom > top + 1 || r.bottom < top - 120) continue
+    const position = getComputedStyle(el).position
+    if (position === 'absolute' || position === 'fixed') setData(el, 'wmLift', '1')
   }
 }
 

@@ -215,3 +215,8 @@ html:is([data-skin='msn'], [data-skin='icq']) #main [role='row']:has([data-testi
   opacity: 0;
   animation: wm-reveal 0s 0.4s forwards;
 }
+
+/* Panels WhatsApp hangs above the composer ("replying to", link preview): above the bars. */
+html[data-skin] #main [data-wm-lift='1'] {
+  translate: 0 calc(-1 * var(--wm-reserve, 0px)) !important;
+}

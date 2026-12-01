@@ -86,6 +86,13 @@ window.addEventListener('message', (e) => {
     list.insertAdjacentHTML('beforeend', '<div role="row"><div data-id="wink-' + Date.now() + '"><span data-testid="tail-' + e.data.dir + '"></span><div><div data-testid="msg-container"><div data-pre-plain-text="[' + time + ', 11/10/2026] Ana García: "><span data-testid="selectable-text"><img class="emoji" alt="' + e.data.emoji + '" width="20" height="20"></span><span data-testid="msg-meta">' + time + '</span></div></div></div></div></div>')
     list.scrollTop = list.scrollHeight
   }
+  if (e.data.action === 'reply') {
+    // WhatsApp's "replying to" panel hangs from the top of the composer.
+    const footer = document.querySelector('#main footer')
+    const open = footer.querySelector('.demo-reply')
+    if (open) open.remove()
+    else footer.insertAdjacentHTML('afterbegin', '<div class="demo-reply" style="position:absolute;left:8px;right:8px;bottom:100%;height:64px;background:#1f2c34;border-radius:12px 12px 0 0;color:#e9edef;padding:8px 12px;box-sizing:border-box"><div style="border-left:4px solid #e6815e;padding-left:8px;height:100%"><b style="color:#e6815e">Ana García</b><div>Y la flor de ICQ con ocho pétalos.</div></div></div>')
+  }
   if (e.data.action === 'composer') {
     document.querySelector('#main footer').style.height = e.data.large ? '140px' : '68px'
   }
@@ -175,6 +182,7 @@ document.getElementById('wink-in').onclick = () => post({ action: 'wink', dir: '
 document.getElementById('wink-out').onclick = () => post({ action: 'wink', dir: 'out', emoji: '❤️' })
 const backgrounds = ['none', 'cielo', 'puntos', 'rayas', 'cuadros', 'burbujas']
 let bg = 0
+document.getElementById('reply').onclick = () => post({ action: 'reply' })
 document.getElementById('bg').onclick = () => {
   bg = (bg + 1) % backgrounds.length
   document.getElementById('bg').textContent = 'Fondo: ' + backgrounds[bg]
@@ -239,6 +247,7 @@ const outer = `<!doctype html>
   <button id="chat">Abrir/cerrar chat</button>
   <button id="composer">Editor multilínea</button>
   <button id="font">Fuente Comic/Predeterminada</button>
+  <button id="reply">Responder</button>
   <button id="wink-in">Recibir 💋</button>
   <button id="wink-out">Enviar ❤️</button>
   <button id="bg">Fondo: none</button>
@@ -325,7 +334,7 @@ const waStyle = `
   [data-testid="msg-container"] { background: #d9fdd3; border-radius: 8px; padding: 8px; margin-bottom: 10px; }
   [data-testid="selectable-text"] { display: block; line-height: 1.5; }
   [data-testid="msg-meta"] { font-size: 10px; float: right; }
-  #main footer { height: 68px; flex: none; display: flex; align-items: center; gap: 6px; padding: 8px; background: #eee; }
+  #main footer { height: 68px; flex: none; position: relative; display: flex; align-items: center; gap: 6px; padding: 8px; background: #eee; }
   [data-testid="conversation-compose-box-input"] { background: white; border: 1px solid #aaa; flex: 1; min-height: 42px; padding: 8px; max-height: 120px; overflow: auto; outline: none; }
 `
 
