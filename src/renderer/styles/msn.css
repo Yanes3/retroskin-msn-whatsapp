@@ -95,3 +95,6 @@ body[data-skin='msn'] .dialog .btn {
 }
 
 body[data-skin='msn'] .tbtns button:active { filter: brightness(.9); }
+body[data-skin='msn'] .dialog select {
+  border: 1px solid #7f9db9;
+}

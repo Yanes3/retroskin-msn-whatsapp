@@ -2,10 +2,19 @@
  * Synthesized imitations of the classic sounds, used only when no file is found:
  * first the user's sounds folder (store.ensureSoundsDir), then the originals in resources/sounds.
  */
-import type { SkinId, SoundId } from '@shared/types'
+import type { Settings, SoundId, SoundSource } from '@shared/types'
 
 let ctx: AudioContext | undefined
+let master: GainNode | undefined
 const audio = (): AudioContext => (ctx ??= new AudioContext())
+/** Every synthesized sound goes through here, so the volume setting reaches them too. */
+const output = (): GainNode => {
+  if (!master) {
+    master = audio().createGain()
+    master.connect(audio().destination)
+  }
+  return master
+}
 
 function tone(
   at: number,
@@ -22,7 +31,7 @@ function tone(
   amp.gain.setValueAtTime(0, at)
   amp.gain.linearRampToValueAtTime(gain, at + attack)
   amp.gain.exponentialRampToValueAtTime(0.0001, at + duration)
-  osc.connect(amp).connect(c.destination)
+  osc.connect(amp).connect(output())
   osc.start(at)
   osc.stop(at + duration + 0.05)
 }
@@ -48,7 +57,7 @@ function noise(at: number, duration: number, freq: number, gain: number): void {
   const amp = c.createGain()
   amp.gain.setValueAtTime(gain, at)
   amp.gain.exponentialRampToValueAtTime(0.0001, at + duration)
-  src.connect(filter).connect(amp).connect(c.destination)
+  src.connect(filter).connect(amp).connect(output())
   src.start(at)
 }
 
@@ -73,7 +82,7 @@ function vowel(at: number, duration: number, pitch: [number, number], formants: 
     g.gain.value = i === 0 ? 1 : 0.6
     osc.connect(bp).connect(g).connect(out)
   }
-  out.connect(c.destination)
+  out.connect(output())
   osc.start(at)
   osc.stop(at + duration + 0.05)
 }
@@ -97,7 +106,7 @@ function rumble(at: number, duration: number, base: number): void {
   amp.gain.linearRampToValueAtTime(0.16, at + 0.04)
   amp.gain.setValueAtTime(0.16, at + duration * 0.7)
   amp.gain.exponentialRampToValueAtTime(0.0001, at + duration)
-  osc.connect(filter).connect(amp).connect(c.destination)
+  osc.connect(filter).connect(amp).connect(output())
   osc.start(at)
   lfo.start(at)
   osc.stop(at + duration + 0.05)
@@ -145,19 +154,33 @@ const SYNTH: Record<'msn' | 'icq', Record<SoundId, (t: number) => void>> = {
 
 const fileCache = new Map<string, string | null>()
 
-export async function playSound(skin: SkinId, sound: SoundId): Promise<void> {
-  const pack = skin === 'icq' ? 'icq' : 'msn'
-  const key = `${pack}/${sound}`
-  if (!fileCache.has(key)) fileCache.set(key, await window.messenger.soundFile(pack, sound))
+/**
+ * Plays one of the app's sounds as the settings say. `choice` and `volume` override them,
+ * for the Probar button of a choice not saved yet.
+ */
+export async function playSound(
+  settings: Settings,
+  sound: SoundId,
+  { choice = settings.soundChoice?.[sound] ?? 'skin', volume = settings.soundVolume ?? 80 }: { choice?: SoundSource; volume?: number } = {}
+): Promise<void> {
+  if (choice === 'none') return
+  const level = Math.min(1, Math.max(0, volume / 100))
+  const pack = choice === 'msn' || choice === 'icq' ? choice : settings.skin === 'icq' ? 'icq' : 'msn'
+  const source = choice === 'custom' ? 'custom' : pack
+  const key = `${source}/${sound}`
+  if (!fileCache.has(key)) fileCache.set(key, await window.messenger.soundFile(source, sound))
   const file = fileCache.get(key)
   if (file) {
-    await new Audio(file).play().catch(() => undefined)
+    const player = new Audio(file)
+    player.volume = level
+    await player.play().catch(() => undefined)
     return
   }
   const c = audio()
   if (c.state === 'suspended') await c.resume()
+  output().gain.setValueAtTime(level, c.currentTime)
   SYNTH[pack][sound](c.currentTime + 0.02)
 }
 
-/** Forget cached files, so newly dropped sounds are picked up. */
+/** Forget cached files, so newly picked or dropped sounds are picked up. */
 export const clearSoundCache = (): void => fileCache.clear()

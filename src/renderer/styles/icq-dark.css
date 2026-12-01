@@ -35,3 +35,11 @@ body[data-skin='icq'][data-dark='1'] .dialog select {
 body[data-skin='icq'][data-dark='1'] .btn98:focus-visible {
   outline-color: #e4e4e6;
 }
+body[data-skin='icq'][data-dark='1'] .dialog.options {
+  --tile-base: #1e1e1e;
+  --tab-on: #000080;
+  --frame: #555;
+}
+body[data-skin='icq'][data-dark='1'] .dialog .hint {
+  color: #a8a8a8;
+}

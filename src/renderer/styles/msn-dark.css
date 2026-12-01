@@ -53,3 +53,14 @@ body[data-skin='msn'][data-dark='1'] .dialog .btn {
   color: #e3e8f2;
   background: linear-gradient(180deg, #2c3852, #222c42 86%, #1a2234);
 }
+body[data-skin='msn'][data-dark='1'] .dialog.options {
+  --tile-base: #0f1626;
+  --tab-on: #3d6bc0;
+  --frame: #34435f;
+}
+body[data-skin='msn'][data-dark='1'] .options .link {
+  color: #8fb4ff;
+}
+body[data-skin='msn'][data-dark='1'] .dialog .hint {
+  color: #9aa8c2;
+}

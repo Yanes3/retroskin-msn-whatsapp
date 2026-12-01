@@ -1,0 +1,24 @@
+/*
+   Conversation background chosen in Opciones (local decoration). The preload sets
+   data-wm-bg and the --wm-chat-bg / --wm-chat-bg-size variables; the skin's own colour
+   stays underneath. #main#main outranks the skins' `background: … !important`.
+*/
+html[data-skin][data-wm-bg] #main#main [data-testid^='conversation-background'] {
+  background-image: var(--wm-chat-bg) !important;
+  background-size: var(--wm-chat-bg-size, auto) !important;
+  background-repeat: repeat !important;
+  background-position: center top !important;
+}
+/* A picture of yours gets a veil, so the messages stay readable over it. */
+html[data-skin] {
+  --wm-bg-veil: rgba(255, 255, 255, 0.6);
+}
+html[data-skin][data-wm-dark='1'] {
+  --wm-bg-veil: rgba(12, 18, 32, 0.62);
+}
+html[data-skin][data-wm-bg='custom'] #main#main [data-testid^='conversation-background'] {
+  background-image: linear-gradient(var(--wm-bg-veil), var(--wm-bg-veil)), var(--wm-chat-bg) !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+}

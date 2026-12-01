@@ -254,3 +254,147 @@ body[data-skin='off'] .dialog {
 body[data-skin='off'] .hint {
   color: #8696a0;
 }
+
+/* ---------------------------------------------- Opciones (tabbed, as in MSN 7.5) */
+.dialog.options {
+  width: 560px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+  display: flex;
+  flex-direction: column;
+  --tile-base: #fff;
+  --tab-on: #316ac5;
+  --tab-on-text: #fff;
+  --frame: #a5acb5;
+}
+.options-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+.options-tabs {
+  display: flex;
+  flex-direction: column;
+  width: 132px;
+  flex: none;
+  padding: 10px 0 10px 8px;
+  gap: 2px;
+}
+.options-tabs button {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+}
+.options-tabs button:hover {
+  border-color: var(--frame);
+}
+.options-tabs button[aria-selected='true'] {
+  background: var(--tab-on);
+  color: var(--tab-on-text);
+}
+.options-pages {
+  flex: 1;
+  min-width: 0;
+  min-height: 300px;
+  overflow: auto;
+  margin: 10px 10px 0 6px;
+  border: 1px solid var(--frame);
+}
+.options-pages h3 {
+  margin: 0 0 2px;
+  font-size: 13px;
+}
+.options select {
+  font: inherit;
+  padding: 2px;
+}
+.options label.check,
+.options label.row {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.options label.row input[type='range'] {
+  flex: 1;
+}
+.sound-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sound-row {
+  display: grid;
+  grid-template-columns: 1fr 128px auto auto;
+  align-items: center;
+  gap: 6px;
+}
+.options .btn.small {
+  min-width: 0;
+  padding: 2px 8px;
+}
+.options .link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--tab-on);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.options fieldset.backgrounds {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 6px 8px 8px;
+  border: 1px solid var(--frame);
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(4, 76px);
+  gap: 8px;
+}
+.options label.swatch {
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  position: relative;
+}
+.swatch input {
+  position: absolute;
+  opacity: 0;
+}
+.swatch .tile {
+  width: 72px;
+  height: 44px;
+  border: 1px solid var(--frame);
+  background-color: var(--tile-base);
+}
+.swatch input[value='custom'] + .tile {
+  display: grid;
+  place-items: center;
+}
+.swatch input[value='custom'] + .tile::after {
+  content: '🖼';
+  font-size: 18px;
+}
+.swatch input:checked + .tile {
+  outline: 2px solid var(--tab-on);
+  outline-offset: 1px;
+}
+.swatch input:focus-visible + .tile {
+  outline: 2px dotted var(--tab-on);
+}
+.dialog.options > .actions {
+  margin: 0;
+  padding: 10px;
+}
+.options [data-page][hidden] {
+  display: none;
+}

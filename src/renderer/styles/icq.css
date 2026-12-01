@@ -93,3 +93,7 @@ body[data-skin='icq'] .icq-menubar { display: flex; gap: 3px; padding: 3px 4px; 
 body[data-skin='icq'] .btn98, body[data-skin='icq'] .dialog .btn { font: inherit; min-height: 21px; padding: 2px 8px; border: 0; background: var(--face); box-shadow: var(--bevel-out); }
 body[data-skin='icq'] .btn98:active, body[data-skin='icq'] .dialog .btn:active { box-shadow: var(--bevel-in); }
 body[data-skin='icq'] .btn98:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
+body[data-skin='icq'] .dialog.options {
+  --tab-on: #000080;
+  --frame: #808080;
+}

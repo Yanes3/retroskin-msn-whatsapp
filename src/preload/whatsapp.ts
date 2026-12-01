@@ -5,6 +5,7 @@
  * types *ZUMBIDO* in the composer and presses send.
  */
 import { ipcRenderer } from 'electron'
+import { BACKGROUND_PATTERNS, isPattern } from '@shared/backgrounds'
 import { CHAT_FONTS, NUDGE_TEXT, type Settings, type SkinId, type SkinMenuItem, type WaState } from '@shared/types'
 import { WINKS, winkFor, type Wink } from '@shared/winks'
 import { filesIcon, icqFlower, msnLogo, nudgeIcon, samplePicture, smileyIcon, svgUrl, voiceIcon, webcamIcon, winkIcon } from '@shared/icons'
@@ -54,6 +55,41 @@ function applySkin(): void {
     delete root.dataset.wmFont
     root.style.removeProperty('--wm-chat-font')
   }
+  applyBackground(root, value ? settings?.chatBackground : undefined)
+}
+
+/* The conversation background chosen in Opciones (see backgrounds.css). */
+let customBackground: { stamp: number; url: string | null } | undefined
+let loadingBackground = false
+
+function applyBackground(root: HTMLElement, choice: string | undefined): void {
+  let image = ''
+  let size = 'auto'
+  if (isPattern(choice)) {
+    ;({ image, size } = BACKGROUND_PATTERNS[choice])
+  } else if (choice === 'custom') {
+    const stamp = settings?.chatBackgroundStamp ?? 0
+    if (customBackground?.stamp === stamp) {
+      if (customBackground.url) image = `url("${customBackground.url}")`
+    } else if (!loadingBackground) {
+      loadingBackground = true
+      void ipcRenderer.invoke('wa:background').then((url: string | null) => {
+        customBackground = { stamp, url }
+        loadingBackground = false
+        applySkin()
+      })
+    }
+  }
+  const bg = image ? (choice as string) : undefined
+  if (root.dataset.wmBg !== bg) {
+    if (bg) root.dataset.wmBg = bg
+    else delete root.dataset.wmBg
+  }
+  if (root.style.getPropertyValue('--wm-chat-bg') !== image) {
+    if (image) root.style.setProperty('--wm-chat-bg', image)
+    else root.style.removeProperty('--wm-chat-bg')
+  }
+  if (root.style.getPropertyValue('--wm-chat-bg-size') !== size) root.style.setProperty('--wm-chat-bg-size', size)
 }
 
 const setData = (el: HTMLElement, key: string, value: string): void => {
@@ -286,7 +322,7 @@ function bindSidebar(): void {
   overlay?.addEventListener('click', (event) => {
     const target = event.target as HTMLElement
     if (target.closest('[data-wm-action="search"]')) return focusSearch()
-    if (target.closest('[data-wm-action="options"]')) return ipcRenderer.send('wa:open-options')
+    if (target.closest('[data-wm-action="options"]')) return ipcRenderer.send('wa:open-options', 'chats')
     const button = target.closest<HTMLElement>('[data-wm-menu]')
     if (!button) return
     const r = button.getBoundingClientRect()

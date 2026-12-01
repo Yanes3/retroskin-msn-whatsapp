@@ -4,6 +4,14 @@ export type MsnStatus = 'online' | 'busy' | 'brb' | 'away' | 'phone' | 'lunch' |
 export type IcqStatus = 'online' | 'ffc' | 'away' | 'na' | 'occupied' | 'dnd' | 'invisible'
 
 export type SoundId = 'message' | 'nudge' | 'online'
+export const SOUND_IDS: readonly SoundId[] = ['message', 'nudge', 'online']
+
+/** Where each sound comes from: the current skin's, a fixed pack, a file of yours, or none. */
+export type SoundSource = 'skin' | 'msn' | 'icq' | 'custom' | 'none'
+
+/** Backgrounds for the conversation, drawn by the skin: none of them reach WhatsApp. */
+export const CHAT_BACKGROUNDS = ['none', 'cielo', 'puntos', 'rayas', 'cuadros', 'burbujas', 'custom'] as const
+export type ChatBackground = (typeof CHAT_BACKGROUNDS)[number]
 
 /** Fonts for your own text. Like the rest, a local decoration: WhatsApp cannot carry a font.
  *  Each one names a free look-alike so the choice is visible on Linux too. */
@@ -39,6 +47,12 @@ export interface Settings {
   icqDark: boolean
   /** Closing the window keeps Messenger running in the tray, as MSN did. */
   closeToTray: boolean
+  /** 0–100, for the app's own sounds. */
+  soundVolume: number
+  soundChoice: Record<SoundId, SoundSource>
+  chatBackground: ChatBackground
+  /** Changes whenever a new picture is chosen, so the view reloads it. */
+  chatBackgroundStamp: number
 }
 
 /** What the WhatsApp page looks like right now. */
@@ -71,6 +85,9 @@ export interface ToastData {
   text: string
 }
 
+export type OptionsTab = 'personal' | 'sounds' | 'alerts' | 'chats' | 'general'
+export type DialogRequest = 'about' | 'options' | `options:${OptionsTab}`
+
 export interface ShellApi {
   getSettings(): Promise<Settings>
   setSettings(patch: Partial<Settings>): void
@@ -79,14 +96,20 @@ export interface ShellApi {
   openMenu(menu: MenuId, x: number, y: number): void
   setWaVisible(visible: boolean): void
   setIcon(dataUrl: string): void
-  soundFile(skin: SkinId, sound: SoundId): Promise<string | null>
+  /** A sound file as a data: URL; null when there is none (the synthesized one plays). */
+  soundFile(source: 'msn' | 'icq' | 'custom', sound: SoundId): Promise<string | null>
+  /** Opens a file picker and keeps a copy as your own sound; false when cancelled. */
+  pickSound(sound: SoundId): Promise<boolean>
+  /** Opens a file picker and keeps a copy as the conversation background; false when cancelled. */
+  pickBackground(): Promise<boolean>
+  openSoundsFolder(): void
   sendNudge(): void
   onSettings(cb: (settings: Settings) => void): void
   onWaState(cb: (state: WaState) => void): void
   onPlay(cb: (sound: SoundId) => void): void
   onShake(cb: () => void): void
   onMaximized(cb: (maximized: boolean) => void): void
-  onDialog(cb: (dialog: 'options' | 'about') => void): void
+  onDialog(cb: (dialog: DialogRequest) => void): void
   onWaSnapshot(cb: (snapshot: { url: string; rect: Rect }) => void): void
 }
 

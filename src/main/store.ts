@@ -60,7 +60,11 @@ function load(): Stored {
     msnDark: false,
     icqDark: false,
     closeToTray: true,
-    ...stored
+    soundVolume: 80,
+    chatBackground: 'none',
+    chatBackgroundStamp: 0,
+    ...stored,
+    soundChoice: { message: 'skin', nudge: 'skin', online: 'skin', ...stored.soundChoice }
   }
   if (!stored.uin) writeJson('settings.json', cache)
   return cache
@@ -82,6 +86,9 @@ export const store = {
     writeJson('settings.json', cache)
   }
 }
+
+/** The conversation background picked in Opciones (one picture, any of these types). */
+export const backgroundsDir = (): string => join(dir(), 'backgrounds')
 
 /** Where users can drop their own .wav/.mp3 to replace the bundled sounds. */
 export const soundsDir = (): string => join(dir(), 'sounds')

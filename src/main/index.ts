@@ -1,8 +1,9 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { extname, join } from 'node:path'
 import {
   app,
   BrowserWindow,
+  dialog,
   ipcMain,
   Menu,
   nativeImage,
@@ -14,10 +15,11 @@ import {
   WebContentsView,
   type MenuItemConstructorOptions
 } from 'electron'
-import type { MenuId, Rect, Settings, SkinId, SkinMenuItem, SoundId, WaState } from '@shared/types'
-import { CHAT_FONTS, ICQ_STATUS_LABEL, MSN_STATUS_LABEL, type ChatFont, type IcqStatus, type MsnStatus } from '@shared/types'
+import type { DialogRequest, MenuId, Rect, Settings, SkinId, SkinMenuItem, SoundId, WaState } from '@shared/types'
+import { CHAT_FONTS, SOUND_IDS, ICQ_STATUS_LABEL, MSN_STATUS_LABEL, type ChatFont, type IcqStatus, type MsnStatus } from '@shared/types'
 import { WINKS } from '@shared/winks'
 import winksCss from '@wa/css/winks.css?raw'
+import backgroundsCss from '@wa/css/backgrounds.css?raw'
 import baseCss from '@wa/css/base.css?raw'
 import chromeCss from '@wa/css/chrome.css?raw'
 import msnCss from '@wa/css/msn.css?raw'
@@ -27,7 +29,7 @@ import msn75Css from '@wa/css/msn-75.css?raw'
 import icqDarkCss from '@wa/css/icq-dark.css?raw'
 import icqCss from '@wa/css/icq.css?raw'
 import { iconCssVars } from '@shared/icons'
-import { ensureSoundsDir, soundsDir, store } from './store'
+import { backgroundsDir, ensureSoundsDir, soundsDir, store } from './store'
 import { showToast } from './toast'
 
 const WHATSAPP_URL = 'https://web.whatsapp.com/'
@@ -149,7 +151,7 @@ function createWhatsAppView(window: BrowserWindow): WebContentsView {
   contents.session.setUserAgent(CHROME_UA)
 
   const injectCss = (): void => {
-    void contents.insertCSS(`${fontCss()}\n${iconCssVars()}\n${baseCss}\n${chromeCss}\n${msnCss}\n${msnDarkCss}\n${msnPhotosCss}\n${msn75Css}\n${icqCss}\n${icqDarkCss}\n${winksCss}`)
+    void contents.insertCSS(`${fontCss()}\n${iconCssVars()}\n${baseCss}\n${chromeCss}\n${msnCss}\n${msnDarkCss}\n${msnPhotosCss}\n${msn75Css}\n${icqCss}\n${icqDarkCss}\n${winksCss}\n${backgroundsCss}`)
     applyZoom()
   }
   contents.on('dom-ready', injectCss)
@@ -275,9 +277,12 @@ function registerSidebarEvents(): void {
     menuActions = new Map()
     action?.()
   })
-  ipcMain.on('wa:open-options', (event) => {
-    if (event.sender === wa?.webContents) sendShell('dialog', 'options')
+  ipcMain.on('wa:open-options', (event, tab?: string) => {
+    if (event.sender !== wa?.webContents) return
+    const request: DialogRequest = tab === 'chats' ? 'options:chats' : 'options'
+    sendShell('dialog', request)
   })
+  ipcMain.handle('wa:background', (event) => (event.sender === wa?.webContents ? fileAsDataUrl(backgroundsDir(), 'chat', IMAGE_TYPES) : null))
   // Ctrl+Shift+D in the view: page structure only (see diagnose() in the preload).
   ipcMain.on('wa:diag', (event, report: unknown) => {
     if (event.sender !== wa?.webContents) return
@@ -686,17 +691,52 @@ function registerShellEvents(): void {
     refreshTray()
   })
   ipcMain.on('shell:nudge', () => sendWa('wa:send-nudge'))
-  ipcMain.handle('shell:sound-file', (_event, skin: SkinId, sound: SoundId) => {
-    if (!['msn', 'icq'].includes(skin) || !['message', 'nudge', 'online'].includes(sound)) return null
+  ipcMain.handle('shell:sound-file', (_event, source: string, sound: SoundId) => {
+    if (!SOUND_IDS.includes(sound)) return null
+    if (source === 'custom') return fileAsDataUrl(join(soundsDir(), 'custom'), sound, AUDIO_TYPES)
+    if (source !== 'msn' && source !== 'icq') return null
     // The user's own files win over the bundled originals; null falls back to the synthesized ones.
     for (const dir of [soundsDir(), bundledSoundsDir()]) {
-      for (const [ext, mime] of [['wav', 'audio/wav'], ['mp3', 'audio/mpeg'], ['ogg', 'audio/ogg']]) {
-        const path = join(dir, skin, `${sound}.${ext}`)
-        if (existsSync(path)) return `data:${mime};base64,${readFileSync(path).toString('base64')}`
-      }
+      const file = fileAsDataUrl(join(dir, source), sound, AUDIO_TYPES)
+      if (file) return file
     }
     return null
   })
+  ipcMain.handle('shell:pick-sound', (_event, sound: SoundId) =>
+    SOUND_IDS.includes(sound) ? pickInto('Elige un sonido', AUDIO_TYPES, join(soundsDir(), 'custom'), sound, 5) : false
+  )
+  ipcMain.handle('shell:pick-background', () => pickInto('Elige una imagen de fondo', IMAGE_TYPES, backgroundsDir(), 'chat', 8))
+  ipcMain.on('shell:open-sounds', openSounds)
+}
+
+const AUDIO_TYPES: Record<string, string> = { wav: 'audio/wav', mp3: 'audio/mpeg', ogg: 'audio/ogg' }
+const IMAGE_TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' }
+
+/** dir/name.<one of types> as a data: URL, or null when there is none. */
+function fileAsDataUrl(dir: string, name: string, types: Record<string, string>): string | null {
+  for (const [ext, mime] of Object.entries(types)) {
+    const path = join(dir, `${name}.${ext}`)
+    if (existsSync(path)) return `data:${mime};base64,${readFileSync(path).toString('base64')}`
+  }
+  return null
+}
+
+/** Lets the user pick a file and keeps a copy as dir/name.<ext>, replacing any earlier one. */
+async function pickInto(title: string, types: Record<string, string>, dir: string, name: string, maxMb: number): Promise<boolean> {
+  const options = { title, properties: ['openFile' as const], filters: [{ name: title, extensions: Object.keys(types) }] }
+  const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+  const source = result.filePaths[0]
+  if (result.canceled || !source) return false
+  const ext = extname(source).slice(1).toLowerCase()
+  if (!Object.hasOwn(types, ext)) return false
+  if (statSync(source).size > maxMb * 1024 * 1024) {
+    dialog.showErrorBox(title, `El archivo pesa más de ${maxMb} MB.`)
+    return false
+  }
+  mkdirSync(dir, { recursive: true })
+  for (const other of Object.keys(types)) rmSync(join(dir, `${name}.${other}`), { force: true })
+  copyFileSync(source, join(dir, `${name}.${ext}`))
+  return true
 }
 
 if (!app.requestSingleInstanceLock()) {

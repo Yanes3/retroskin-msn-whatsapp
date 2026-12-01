@@ -27,7 +27,11 @@ const settings = {
   chatFont: 'default',
   msnDark: false,
   icqDark: false,
-  closeToTray: true
+  closeToTray: true,
+  soundVolume: 80,
+  soundChoice: { message: 'skin', nudge: 'skin', online: 'skin' },
+  chatBackground: 'none',
+  chatBackgroundStamp: 0
 }
 
 /* ------------------------------------------------- stand-in for 'electron' */
@@ -40,6 +44,7 @@ const emit = () => handlers.get('wa:settings')?.({}, settings)
 
 export const ipcRenderer = {
   on: (name, fn) => handlers.set(name, fn),
+  invoke: async () => null,
   send: (name, value) => {
     parent.postMessage({ kind: 'event', name, value }, location.origin)
     if (name === 'wa:hello') queueMicrotask(emit)
@@ -65,6 +70,10 @@ window.addEventListener('message', (e) => {
     const main = document.getElementById('main')
     main.hidden = !main.hidden
   }
+  if (e.data.action === 'bg') {
+    settings = { ...settings, chatBackground: e.data.bg }
+    emit()
+  }
   if (e.data.action === 'font') {
     settings = { ...settings, chatFont: settings.chatFont === 'default' ? 'comic' : 'default' }
     emit()
@@ -86,7 +95,7 @@ window.addEventListener('message', (e) => {
 /* ------------------------------------------------------------ outer page */
 
 const outerScript = `
-import { msnChrome, icqChrome, offChrome } from '/src/renderer/skins.ts'
+import { msnChrome, icqChrome, offChrome, optionsDialog } from '/src/renderer/skins.ts'
 
 const settings = ${JSON.stringify(settings)}
 const chrome = { msn: msnChrome, icq: icqChrome, off: offChrome }
@@ -164,6 +173,31 @@ document.getElementById('chat').onclick = () => post({ action: 'chat' })
 document.getElementById('font').onclick = () => post({ action: 'font' })
 document.getElementById('wink-in').onclick = () => post({ action: 'wink', dir: 'in', emoji: '💋' })
 document.getElementById('wink-out').onclick = () => post({ action: 'wink', dir: 'out', emoji: '❤️' })
+const backgrounds = ['none', 'cielo', 'puntos', 'rayas', 'cuadros', 'burbujas']
+let bg = 0
+document.getElementById('bg').onclick = () => {
+  bg = (bg + 1) % backgrounds.length
+  document.getElementById('bg').textContent = 'Fondo: ' + backgrounds[bg]
+  post({ action: 'bg', bg: backgrounds[bg] })
+}
+// Opciones, drawn by the same template as the app (tabs only; saving is the app's job).
+const modal = document.getElementById('modal')
+document.getElementById('options').onclick = () => {
+  modal.innerHTML = optionsDialog({ ...settings, soundVolume: 80, soundChoice: { message: 'skin', nudge: 'msn', online: 'none' }, chatBackground: backgrounds[bg] }, 'personal')
+  modal.hidden = false
+  frame.style.visibility = 'hidden'
+  modal.onclick = (event) => {
+    const tab = event.target.closest('[data-tab]')
+    if (tab) {
+      modal.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b === tab)))
+      modal.querySelectorAll('[data-page]').forEach((p) => (p.hidden = p.dataset.page !== tab.dataset.tab))
+    }
+    if (event.target.closest('[data-close]')) {
+      modal.hidden = true
+      frame.style.visibility = ''
+    }
+  }
+}
 document.getElementById('composer').onclick = () => {
   large = !large
   post({ action: 'composer', large })
@@ -207,8 +241,10 @@ const outer = `<!doctype html>
   <button id="font">Fuente Comic/Predeterminada</button>
   <button id="wink-in">Recibir 💋</button>
   <button id="wink-out">Enviar ❤️</button>
+  <button id="bg">Fondo: none</button>
+  <button id="options">Opciones</button>
 </div>
-<div id="stage"><div id="root" data-wa="ready"></div></div>
+<div id="stage"><div id="root" data-wa="ready"></div><div id="modal" hidden></div></div>
 <pre id="events">Eventos de prueba</pre>
 <script type="module">${outerScript}</script>
 </html>`
@@ -308,6 +344,7 @@ const wa = `<!doctype html>
 <link rel="stylesheet" href="/src/wa/css/msn-75.css">
 <link rel="stylesheet" href="/src/wa/css/icq-dark.css">
 <link rel="stylesheet" href="/src/wa/css/winks.css">
+<link rel="stylesheet" href="/src/wa/css/backgrounds.css">
 <script type="module">
   import { iconCssVars } from '/src/shared/icons.ts'
   document.head.insertAdjacentHTML('beforeend', '<style>' + iconCssVars() + '</style>')
