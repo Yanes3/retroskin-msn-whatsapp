@@ -220,3 +220,12 @@ html:is([data-skin='msn'], [data-skin='icq']) #main [role='row']:has([data-testi
 html[data-skin] #main [data-wm-lift='1'] {
   translate: 0 calc(-1 * var(--wm-reserve, 0px)) !important;
 }
+
+/* Stickers and pictures carry their time on a little bubble-coloured box: no box here
+   (the time is beside the name, and still shows on hover). */
+html:is([data-skin='msn'], [data-skin='icq']) #main [data-wm-msg] :is(div, span):has(> [data-testid='msg-meta']),
+html:is([data-skin='msn'], [data-skin='icq']) #main [data-wm-msg] div:not([data-testid='msg-container']):has(> div > [data-testid='msg-meta']),
+html:is([data-skin='msn'], [data-skin='icq']) #main [data-wm-msg] [data-testid='msg-meta'] {
+  background: transparent !important;
+  box-shadow: none !important;
+}
