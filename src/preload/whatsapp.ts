@@ -1071,6 +1071,17 @@ function tick(): void {
  * for anything an observer misses; it used to run every 700 ms, idle or not.
  */
 const MIN_TICK_GAP_MS = 150
+
+/** True when a mutation added, inside the open chat, a message bubble the skin hasn't marked yet. */
+function addsUnmarkedMessage(mutation: MutationRecord): boolean {
+  if (!(mutation.target instanceof HTMLElement) || !mutation.target.closest(SEL.main)) return false
+  for (const node of mutation.addedNodes) {
+    if (!(node instanceof HTMLElement)) continue
+    const bubble = node.matches(SEL.bubble) ? node : node.querySelector(SEL.bubble)
+    if (bubble && !bubble.closest('[data-wm-msg]')) return true
+  }
+  return false
+}
 let scheduled = false
 let lastTick = 0
 const schedule = (): void => {
@@ -1090,7 +1101,13 @@ window.addEventListener('DOMContentLoaded', () => {
   layoutObserver = new ResizeObserver(schedule)
   ipcRenderer.send('wa:hello')
   tick()
-  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true })
+  new MutationObserver((mutations) => {
+    // A message just drawn by WhatsApp (yours, the moment you hit Enviar) must get the
+    // skin's marks before the browser paints it, or it shows for a frame as a WhatsApp
+    // bubble on the right. Observer callbacks run before paint; the throttled tick doesn't.
+    if (state === 'ready' && currentChat && mutations.some(addsUnmarkedMessage)) updateConversation()
+    schedule()
+  }).observe(document.body, { childList: true, subtree: true })
   window.addEventListener('resize', schedule)
   setInterval(() => {
     if (Date.now() - lastTick > 1500) {

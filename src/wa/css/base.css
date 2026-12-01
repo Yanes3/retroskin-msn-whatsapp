@@ -202,3 +202,16 @@ html[data-wm-dark='1'] .wm-menu[data-skin='msn'] .wm-menu-item[aria-disabled] {
 html[data-wm-attaching='1'] :is([role='application'], [data-animate-dropdown-item]) {
   opacity: 0 !important;
 }
+
+/*
+   A message WhatsApp has just drawn and the skin hasn't marked yet would show for a frame
+   as a WhatsApp bubble on the right. The preload marks it before paint; if that ever
+   misses, it stays hidden until marked, and appears anyway after 0.4 s whatever happens.
+*/
+@keyframes wm-reveal {
+  to { opacity: 1; }
+}
+html:is([data-skin='msn'], [data-skin='icq']) #main [role='row']:has([data-testid='msg-container']):not([data-wm-msg]):not(:has([data-wm-msg])) {
+  opacity: 0;
+  animation: wm-reveal 0s 0.4s forwards;
+}
