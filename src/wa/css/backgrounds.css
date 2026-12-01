@@ -22,3 +22,31 @@ html[data-skin][data-wm-bg='custom'] #main#main [data-testid^='conversation-back
   background-repeat: no-repeat !important;
   background-position: center !important;
 }
+
+/*
+   With a background on, each message (and its "Juan dice:" line) sits on a small plate of
+   the skin's own colour, as Messenger's text sat on its white window: the pattern shows
+   around the messages, never through the letters.
+*/
+html[data-skin] {
+  --wm-msg-plate: rgba(255, 255, 255, 0.88);
+  --wm-msg-plate-edge: rgba(90, 120, 170, 0.22);
+}
+html[data-skin][data-wm-dark='1'] {
+  --wm-msg-plate: rgba(16, 24, 40, 0.86);
+  --wm-msg-plate-edge: rgba(120, 160, 230, 0.2);
+}
+html[data-skin][data-wm-bg] #main [data-wm-msg] [data-testid='msg-container'] {
+  width: fit-content !important;
+  background: var(--wm-msg-plate) !important;
+  box-shadow: 0 0 0 1px var(--wm-msg-plate-edge) !important;
+  border-radius: 4px !important;
+  padding-right: 8px !important;
+}
+html[data-skin][data-wm-bg] #main [data-wm-msg][data-wm-first='1']::before,
+html[data-skin='icq'][data-wm-bg] #main [data-wm-msg]::before {
+  width: fit-content;
+  padding: 1px 6px;
+  background: var(--wm-msg-plate);
+  border-radius: 3px;
+}
