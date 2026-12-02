@@ -335,8 +335,18 @@ html[data-skin='msn'] [data-wm-msg] [data-testid^='tail-'] {
 html[data-skin='msn'] [data-wm-msg] div:has(> [data-testid='msg-container']) {
   align-items: flex-start !important;
 }
+/*
+ * WhatsApp pads the message column by a width-dependent amount (more in wide windows),
+ * on wrappers between the row and the bubble: the same chat showed its messages indented
+ * at one size and flush left at another. Those wrappers lose it, and one fixed indent
+ * under "X dice:" is applied right above the bubble.
+ */
+html[data-skin='msn'] #main:not([data-wm-group='1']) [data-wm-msg] div:has([data-testid='msg-container']) {
+  padding-left: 0 !important;
+  margin-left: 0 !important;
+}
 html[data-skin='msn'] #main:not([data-wm-group='1']) [data-wm-msg] div:has(> [data-testid='msg-container']) {
-  padding-left: 12px !important;
+  padding-left: 24px !important;
   padding-right: 12px !important;
 }
 html[data-skin='msn'] [data-wm-msg] [data-testid='msg-container'],

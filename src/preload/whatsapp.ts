@@ -1247,7 +1247,19 @@ function diagnose(): void {
     .filter((b) => !b.closest('[data-id], header, footer'))
     .map((b) => ({ el: describe(b), label: b.getAttribute('aria-label') ?? '', icons: [...b.querySelectorAll('[data-icon], svg title')].map((n) => n.getAttribute('data-icon') ?? `title:${n.textContent}`), at: probe(b) }))
   const scroll = panel ? { byTestId: !!document.querySelector(MESSAGES_PANEL), el: describe(panel), top: Math.round(panel.scrollTop), height: panel.scrollHeight, client: panel.clientHeight } : null
-  ipcRenderer.send('wa:diag', { at: new Date().toISOString(), state, skin: skin(), buttons, fields, footerButtons, fileInputs, layers, rowIcons, scrollDown, scroll, mainButtons })
+  // Where each visible message sits: the boxes from its row down to the bubble, with their
+  // left edge and left padding/margin (no texts), to see who indents the messages.
+  const mainLeft = document.querySelector(SEL.main)?.getBoundingClientRect().left ?? 0
+  const messageBoxes = [...document.querySelectorAll<HTMLElement>(`${SEL.rows}:has(${SEL.bubble})`)].slice(-8).map((row) => {
+    const bubble = row.querySelector(SEL.bubble)
+    const chain: Element[] = []
+    for (let el: Element | null = bubble; el && el !== row.parentElement; el = el.parentElement) chain.unshift(el)
+    return chain.map((el) => {
+      const s = getComputedStyle(el)
+      return `${describe(el)} cls="${el.className && typeof el.className === 'string' ? el.className.slice(0, 60) : ''}" x=${Math.round(el.getBoundingClientRect().left - mainLeft)} pl=${s.paddingLeft} ml=${s.marginLeft} w=${Math.round(el.getBoundingClientRect().width)}`
+    })
+  })
+  ipcRenderer.send('wa:diag', { at: new Date().toISOString(), state, skin: skin(), buttons, fields, footerButtons, fileInputs, layers, rowIcons, scrollDown, scroll, mainButtons, messageBoxes, width: window.innerWidth })
   notice('Diagnóstico guardado.')
 }
 window.addEventListener(
