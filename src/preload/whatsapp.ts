@@ -431,6 +431,16 @@ function placeOverlay(): void {
       setData(column, 'wmSideCol', '1')
     }
   }
+  // WhatsApp's side drawers stay in the page while closed, drawing a border as a long grey
+  // line across the conversation. A drawer with nothing to show is marked, and the skin
+  // drops its lines.
+  for (const drawer of document.querySelectorAll<HTMLElement>('[data-testid^="drawer-"]')) {
+    const shown = [...drawer.querySelectorAll('button, input, img, video, canvas, [role], [contenteditable], span[dir]')].some((el) => {
+      const r = el.getBoundingClientRect()
+      return r.width > 0 && r.height > 0
+    })
+    setData(drawer, 'wmEmpty', shown ? '0' : '1')
+  }
   const sideRect = side?.getBoundingClientRect()
   const sideVisible = state === 'ready' && skin() !== 'off' && !!sideRect && sideRect.width > 0 && sideRect.height > 0
   overlay.classList.toggle('wm-sidebar', sideVisible)
@@ -1341,11 +1351,21 @@ function diagnose(): void {
     }
   }
   if (app) walk(app, 0)
+  // Thin, tall boxes or borders (a stray line across the window): what draws them.
+  const thinLines: string[] = []
+  for (const el of document.querySelectorAll('#app *')) {
+    if (thinLines.length > 30 || el.closest('svg')) continue
+    const r = el.getBoundingClientRect()
+    if (r.height < 200) continue
+    const st = getComputedStyle(el)
+    const edges = ['Left', 'Right'].filter((side) => parseFloat(st.getPropertyValue(`border-${side.toLowerCase()}-width`)) > 0 && st.getPropertyValue(`border-${side.toLowerCase()}-style`) !== 'none')
+    if (r.width <= 3 || edges.length) thinLines.push(`${describe(el)} [${[r.left, r.top, r.width, r.height].map(Math.round).join(',')}] borders=${edges.join('+')} color=${st.borderRightColor} bg=${st.backgroundColor} ${Object.entries((el as HTMLElement).dataset ?? {}).filter(([k]) => k.startsWith('wm')).map(([k, v]) => `${k}=${v}`).join(',')}`)
+  }
   const overlayParts = overlay ? [...overlay.querySelectorAll(':scope > *')].map((el) => {
     const r = el.getBoundingClientRect()
     return `${describe(el)} [${[r.left, r.top, r.width, r.height].map(Math.round).join(',')}] display=${getComputedStyle(el).display}`
   }) : []
-  ipcRenderer.send('wa:diag', { at: new Date().toISOString(), state, skin: skin(), buttons, fields, footerButtons, fileInputs, layers, rowIcons, scrollDown, scroll, mainButtons, messageBoxes, footerBoxes, layout, overlayParts, width: window.innerWidth, height: window.innerHeight, narrow: html().dataset.wmNarrow })
+  ipcRenderer.send('wa:diag', { at: new Date().toISOString(), state, skin: skin(), buttons, fields, footerButtons, fileInputs, layers, rowIcons, scrollDown, scroll, mainButtons, messageBoxes, footerBoxes, layout, overlayParts, thinLines, width: window.innerWidth, height: window.innerHeight, narrow: html().dataset.wmNarrow })
   notice('Diagnóstico guardado.')
 }
 window.addEventListener(

@@ -335,10 +335,18 @@ html[data-skin='msn'] #wm-pic-own {
 html[data-skin='msn'] [data-testid='wa-web-main-screen'] > div {
   min-width: 0 !important;
 }
-/* Its empty side drawers keep a border that showed as a line across the conversation. */
-html[data-skin='msn'] :is([data-testid='drawer-left'], [data-testid='drawer-middle']):not(:has(*)) {
-  border: 0 !important;
+/* Its closed side drawers keep a border that showed as a line across the conversation
+   (marked data-wm-empty by the preload). */
+html[data-skin='msn'] [data-wm-empty='1'],
+html[data-skin='msn'] [data-wm-empty='1'] * {
+  border-color: transparent !important;
   box-shadow: none !important;
+}
+html[data-skin='msn'] [data-wm-empty='1']::before,
+html[data-skin='msn'] [data-wm-empty='1']::after,
+html[data-skin='msn'] [data-wm-empty='1'] *::before,
+html[data-skin='msn'] [data-wm-empty='1'] *::after {
+  display: none !important;
 }
 
 /* With a chat open, the conversation comes first: the contact list becomes a column of
