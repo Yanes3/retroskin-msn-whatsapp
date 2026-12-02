@@ -4,7 +4,7 @@
  * draws a small overlay (toolbar, pictures, status line) and, when the user asks,
  * types *ZUMBIDO* in the composer and presses send.
  */
-import { ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer } from 'electron'
 import { BACKGROUND_PATTERNS, isPattern } from '@shared/backgrounds'
 import { CHAT_FONTS, NUDGE_TEXT, type Settings, type SkinId, type SkinMenuItem, type WaState } from '@shared/types'
 import { WINKS, winkFor, type Wink } from '@shared/winks'
@@ -18,6 +18,47 @@ const html = (): HTMLElement => document.documentElement
 const skin = (): SkinId => settings?.skin ?? 'off'
 
 const NUDGE_COOLDOWN_MS = 10_000
+
+/*
+ * With a retro skin the app announces each message itself (sound + MSN/ICQ alert), so
+ * WhatsApp's own desktop notification would be a second one for the same message. In
+ * the page's world, before its scripts run, its notifications become silent no-ops while
+ * <html data-skin> is set; the permission stays granted so WhatsApp shows no
+ * "turn on notifications" banner. The original skin keeps WhatsApp's notifications.
+ */
+contextBridge.executeInMainWorld({
+  func: () => {
+    const muted = (): boolean => !!document.documentElement?.dataset.skin
+    const Native = window.Notification
+    if (Native) {
+      window.Notification = new Proxy(Native, {
+        construct(target, args: [string, NotificationOptions?], newTarget) {
+          if (!muted()) return Reflect.construct(target, args, newTarget)
+          const [title, options] = args
+          return Object.assign(new EventTarget(), {
+            title,
+            body: options?.body ?? '',
+            tag: options?.tag ?? '',
+            data: options?.data ?? null,
+            icon: options?.icon ?? '',
+            onclick: null,
+            onclose: null,
+            onerror: null,
+            onshow: null,
+            close: () => undefined
+          })
+        }
+      })
+    }
+    const registration = window.ServiceWorkerRegistration?.prototype
+    const show = registration?.showNotification
+    if (registration && show) {
+      registration.showNotification = function (this: ServiceWorkerRegistration, ...args: Parameters<typeof show>) {
+        return muted() ? Promise.resolve() : show.apply(this, args)
+      }
+    }
+  }
+})
 
 ipcRenderer.on('wa:settings', (_event, next: Settings) => {
   const skinChanged = next.skin !== settings?.skin
@@ -523,7 +564,7 @@ function markMessages(chatName: string): void {
     if (seeding || index < rows.length - 3 || !isFresh(time)) return
     const wink = nudge ? undefined : winkFor(plainText(text ?? bubble))
     if (wink) playWink(wink)
-    if (out) return
+    if (out || mutedChats.has(chatName)) return
     if (nudge) ipcRenderer.send('wa:nudge-received', { name: sender, picture: contactPicture() })
     else if (!document.hasFocus()) {
       // The chat list names what arrived (voice note, sticker...) once it catches up.
@@ -555,6 +596,17 @@ function statusLine(name: string, subtitle: string): string {
  * left alone: WhatsApp places those at the first unread one on purpose.
  */
 const MESSAGES_PANEL = '#main [data-testid="conversation-panel-messages"]'
+/** The scrolling box of the open chat: by its testid, else the scrollable box around the messages. */
+function messagesPanel(): HTMLElement | null {
+  const byId = document.querySelector<HTMLElement>(MESSAGES_PANEL)
+  if (byId) return byId
+  let el = document.querySelector<HTMLElement>('#main [data-id]')?.parentElement ?? null
+  while (el && el.id !== 'main') {
+    if (el.scrollHeight > el.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return el
+    el = el.parentElement
+  }
+  return null
+}
 let stickBottomUntil = 0
 const bottomGap = (panel: HTMLElement): number => panel.scrollHeight - panel.clientHeight - panel.scrollTop
 for (const type of ['wheel', 'keydown', 'mousedown', 'touchstart'] as const) {
@@ -563,6 +615,33 @@ for (const type of ['wheel', 'keydown', 'mousedown', 'touchstart'] as const) {
     if (type !== 'keydown' || ['PageUp', 'ArrowUp', 'Home'].includes((event as KeyboardEvent).key)) stickBottomUntil = 0
   }, true)
 }
+
+/*
+ * WhatsApp's "jump to the newest messages" button (the round arrow, with the unread count
+ * when new ones arrived) did nothing under the skin. A click on it now also takes the
+ * chat to the bottom here, even if one of the overlay's pieces is the one hit. Message
+ * bubbles have their own arrow (the context menu), so only buttons outside them count.
+ */
+const JUMP_DOWN = /scroll|bajar|abajo|desplaz|down|unread|no le[ií]d/i
+function isJumpDown(button: Element): boolean {
+  if (button.closest('[data-id], [role="row"], header, footer, #wm-root')) return false
+  const marks = [button.getAttribute('aria-label') ?? '', ...[...button.querySelectorAll('[data-icon], svg title')].map((n) => n.getAttribute('data-icon') ?? n.textContent ?? '')]
+  return marks.some((m) => JUMP_DOWN.test(m))
+}
+window.addEventListener('click', (event) => {
+  if (!document.querySelector('#main')) return
+  const hit = document.elementsFromPoint(event.clientX, event.clientY)
+    .map((el) => el.closest('#main button, #main [role="button"]'))
+    .find((b): b is Element => !!b && isJumpDown(b))
+  if (!hit) return
+  const toBottom = (): void => {
+    const panel = messagesPanel()
+    if (panel) panel.scrollTop = panel.scrollHeight
+  }
+  stickBottomUntil = Date.now() + 1500
+  // WhatsApp may load the newest page first: follow it down as it arrives.
+  for (const delay of [60, 250, 600, 1200]) setTimeout(() => Date.now() < stickBottomUntil && toBottom(), delay)
+}, true)
 
 function updateConversation(): void {
   const { name, subtitle } = headerInfo()
@@ -578,7 +657,7 @@ function updateConversation(): void {
     if (status && status.textContent && Date.now() >= noticeUntil) status.textContent = ''
     return
   }
-  const panel = document.querySelector<HTMLElement>(MESSAGES_PANEL)
+  const panel = messagesPanel()
   const wasAtBottom = panel ? bottomGap(panel) < 4 : false
   markMessages(name)
   if (panel && bottomGap(panel) >= 4 && (wasAtBottom || Date.now() < stickBottomUntil)) panel.scrollTop = panel.scrollHeight
@@ -804,6 +883,9 @@ function markFooter(): void {
 
 let unreadByChat = new Map<string, number>()
 let listSeeded = false
+/** Chats the user silenced in WhatsApp: their messages get no sound and no alert. */
+let mutedChats = new Set<string>()
+const isMutedRow = (row: Element): boolean => !!row.querySelector(SEL.mutedMark) || hasIcon(row, ICON.muted)
 
 function badgeCount(badge: Element): number {
   const n = parseInt(badge.getAttribute('aria-label') ?? badge.textContent ?? '', 10)
@@ -818,8 +900,13 @@ function rowPicture(avatar: HTMLElement | null | undefined): string {
 
 function watchChatList(): void {
   const next = new Map<string, number>()
+  const muted = new Set<string>()
+  const seen = new Set<string>()
   for (const row of document.querySelectorAll<HTMLElement>(SEL.listRows)) {
     const name = row.querySelector(SEL.listTitle)?.getAttribute('title') ?? ''
+    const silenced = !!name && isMutedRow(row)
+    seen.add(name)
+    if (silenced) muted.add(name)
     const cell = row.querySelector<HTMLElement>(SEL.listCell)
     const avatar = cell?.firstElementChild?.firstElementChild as HTMLElement | null | undefined
     if (avatar) {
@@ -831,7 +918,7 @@ function watchChatList(): void {
     if (!badge || !name) continue
     const count = badgeCount(badge)
     next.set(name, count)
-    if (listSeeded && count > (unreadByChat.get(name) ?? 0)) {
+    if (listSeeded && !silenced && count > (unreadByChat.get(name) ?? 0)) {
       const status = row.querySelector(SEL.listPreview)
       const preview = (status?.getAttribute('title') || status?.textContent || '').trim()
       const nudge = new RegExp(`(^|:\\s*)\\*?${NUDGE_TEXT}\\*?$`).test(preview)
@@ -840,6 +927,9 @@ function watchChatList(): void {
     }
   }
   unreadByChat = next
+  // The list is virtualized: a silenced chat scrolled out of view stays silenced.
+  for (const name of mutedChats) if (!seen.has(name)) muted.add(name)
+  mutedChats = muted
   listSeeded = true
 }
 
@@ -862,7 +952,7 @@ const MEDIA: [RegExp, string][] = [
   [/poll/i, '📊 Encuesta']
 ]
 const KEEPS_CAPTION = new Set(['📷 Foto', '🎬 Video', '📄 Documento'])
-const NOT_A_KIND = /check|ack|time|clock|muted|chevron|down|tail|forward|unread|star|pinned|reply|context|menu/i
+const NOT_A_KIND_WORDS = /check|ack|time|clock|muted|chevron|down|tail|forward|unread|star|pinned|reply|context|menu/gi
 const escapeRe = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 function summarize(el: Element | null | undefined, raw: string): string {
@@ -870,7 +960,10 @@ function summarize(el: Element | null | undefined, raw: string): string {
     ? [...el.querySelectorAll('[data-icon], [data-testid], svg title')]
         .filter((n) => !n.closest('[data-testid="quoted-message"]'))
         .map((n) => n.getAttribute('data-icon') ?? (n.tagName.toLowerCase() === 'title' ? n.textContent : n.getAttribute('data-testid')) ?? '')
-        .filter((m) => m && !NOT_A_KIND.test(m))
+        // Drop only the words that are not kinds: an unheard voice note's mic can carry
+        // "unread" in its icon name, and dropping the whole mark lost the voice note.
+        .map((m) => m.replace(NOT_A_KIND_WORDS, ''))
+        .filter((m) => /[a-z]/i.test(m))
     : []
   const media = MEDIA.find(([re]) => marks.some((m) => re.test(m)))?.[1]
   const text = raw.replace(/\s+/g, ' ').trim()
@@ -1113,7 +1206,26 @@ function diagnose(): void {
     : []
   const fileInputs = [...document.querySelectorAll('input[type="file"]')].map((i) => `accept="${i.getAttribute('accept') ?? ''}" multiple=${(i as HTMLInputElement).multiple}`)
   const layers = [...overlayHost().children].map(describe)
-  ipcRenderer.send('wa:diag', { at: new Date().toISOString(), state, skin: skin(), buttons, fields, footerButtons, fileInputs, layers })
+  // Icon names on each visible chat row (no chat names or texts), to check how WhatsApp
+  // marks silenced chats and unread badges.
+  const rowIcons = [...document.querySelectorAll(SEL.listRows)].slice(0, 30).map((row) => ({
+    muted: isMutedRow(row),
+    unread: !!row.querySelector(SEL.unreadBadge),
+    icons: [...row.querySelectorAll('[data-icon], [data-testid], svg title')]
+      .map((n) => n.getAttribute('data-icon') ?? (n.tagName.toLowerCase() === 'title' ? `title:${n.textContent}` : `testid:${n.getAttribute('data-testid')}`))
+      .filter((m) => !/cell-frame-title|last-msg-status/.test(m))
+  }))
+  // WhatsApp's "jump to newest messages" button: what it is and what sits on top of it.
+  const DOWN = /down|scroll|bajar|abajo|desplaz|unread|no le[ií]d/i
+  const scrollDown = [...document.querySelectorAll('#main button, #main [role="button"]')]
+    .filter((b) => DOWN.test(b.getAttribute('aria-label') ?? '') || [...b.querySelectorAll('[data-icon], svg title')].some((n) => DOWN.test(n.getAttribute('data-icon') ?? n.textContent ?? '')))
+    .map((b) => ({ el: describe(b), label: b.getAttribute('aria-label') ?? '', icons: [...b.querySelectorAll('[data-icon], svg title')].map((n) => n.getAttribute('data-icon') ?? `title:${n.textContent}`), at: probe(b) }))
+  const panel = messagesPanel()
+  const mainButtons = [...document.querySelectorAll('#main button, #main [role="button"]')]
+    .filter((b) => !b.closest('[data-id], header, footer'))
+    .map((b) => ({ el: describe(b), label: b.getAttribute('aria-label') ?? '', icons: [...b.querySelectorAll('[data-icon], svg title')].map((n) => n.getAttribute('data-icon') ?? `title:${n.textContent}`), at: probe(b) }))
+  const scroll = panel ? { byTestId: !!document.querySelector(MESSAGES_PANEL), el: describe(panel), top: Math.round(panel.scrollTop), height: panel.scrollHeight, client: panel.clientHeight } : null
+  ipcRenderer.send('wa:diag', { at: new Date().toISOString(), state, skin: skin(), buttons, fields, footerButtons, fileInputs, layers, rowIcons, scrollDown, scroll, mainButtons })
   notice('Diagnóstico guardado.')
 }
 window.addEventListener(

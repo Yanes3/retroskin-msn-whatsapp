@@ -22,6 +22,8 @@ export const SEL = {
   listTitle: '[data-testid="cell-frame-title"] span[title]',
   listPreview: '[data-testid="last-msg-status"]',
   unreadBadge: '[data-testid="icon-unread-count"]',
+  /** The bell-off mark WhatsApp puts on a silenced chat's row (icon name or SVG title). */
+  mutedMark: '[data-icon*="mute" i], [data-testid*="mute" i], [data-icon*="notifications-off" i], [data-icon*="bell-off" i]',
   searchBox: [
     '[data-testid="chat-list-search-container"] input',
     '[data-testid="chat-list-search"]',
@@ -64,7 +66,8 @@ export const ICON = {
   video: /video/i,
   call: /call|llamar|llamada|voz|voice|phone|tel[eé]fono/i,
   voiceCall: /voz|voice|audio|phone|tel[eé]fono/i,
-  group: /group/i
+  group: /group/i,
+  muted: /mute|silenc|notifications?[-_ ]?off|bell[-_ ]?off/i
 }
 
 export const ONLINE_RE = /^(en línea|online|on-line)$/i
