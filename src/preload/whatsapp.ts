@@ -507,6 +507,21 @@ function isFresh(time: string): boolean {
   return Math.min(diff, 1440 - diff) <= 3
 }
 
+/*
+ * The time from a message's footer, for messages without data-pre-plain-text (files,
+ * stickers…). That footer also holds the ticks, whose SVG <title> ("wds-ic-read") is text
+ * too and ended up glued to the time: "23:02wds-ic-read". Only the time itself is kept.
+ */
+const TIME_RE = /\d{1,2}:\d{2}(?:\s*[ap]\.?\s*m\.?)?/i
+function metaTime(meta: Element | null): string {
+  if (!meta) return ''
+  const text = [...meta.querySelectorAll('span, div')]
+    .filter((el) => !el.closest('svg'))
+    .map((el) => el.textContent ?? '')
+    .find((t) => TIME_RE.test(t)) ?? meta.textContent ?? ''
+  return text.match(TIME_RE)?.[0].replace(/\s+/g, ' ').trim() ?? ''
+}
+
 function markMessages(chatName: string): void {
   const rows = [...document.querySelectorAll<HTMLElement>(SEL.rows)]
   // In groups WhatsApp prints the author inside the bubble; the skin reuses it.
@@ -545,7 +560,7 @@ function markMessages(chatName: string): void {
     }
     const out = dir === 'out'
     const sender = out ? settings?.nick || 'Yo' : parsed?.[3]?.trim() || (tail ? chatName : previous) || chatName
-    const time = parsed?.[1]?.trim() || (row.querySelector(SEL.messageMeta)?.textContent ?? '').trim()
+    const time = parsed?.[1]?.trim() || metaTime(row.querySelector(SEL.messageMeta))
 
     setData(wrapper, 'wmMsg', dir)
     setData(wrapper, 'wmSender', sender)
