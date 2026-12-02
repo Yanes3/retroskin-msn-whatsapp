@@ -264,6 +264,11 @@ html[data-skin='msn'] #main footer[data-wm-composing='1'] [data-wm-footer-btn='a
   margin-right: 8px !important;
   padding-right: 8px !important;
 }
+/* Room between the divider and the text: on the text box's own wrapper, which also holds
+   the "Type a message" hint, so both move together. */
+html[data-skin='msn'] #main footer[data-wm-composing='1'] div:has(> [contenteditable]) {
+  margin-left: 10px !important;
+}
 html[data-skin='msn'] #main footer[data-wm-composing='1'] div:has([data-wm-footer-btn='emoji']):not(:has([contenteditable], [data-wm-footer-btn='attach'])) {
   width: 0 !important;
   min-width: 0 !important;
@@ -322,4 +327,55 @@ html[data-skin='msn'] #wm-pic-contact {
 }
 html[data-skin='msn'] #wm-pic-own {
   top: calc(var(--wm-compose-top, calc(var(--wm-main-bottom) - 110px)) + var(--wm-compose-height, 100px) - 100px);
+}
+
+/* ------------------------------------------------------- small window */
+/* The conversation comes first: the contact list becomes a column of display pictures
+   (the name shows on hover), without the search box, the heading or the footer. */
+html[data-skin='msn'][data-wm-narrow='1'] {
+  --wm-narrow-w: 84px;
+  --wm-side-footer-h: 0px;
+}
+html[data-skin='msn'][data-wm-narrow='1'] [data-wm-side-col='1'] {
+  flex: 0 0 var(--wm-narrow-w) !important;
+  width: var(--wm-narrow-w) !important;
+  min-width: var(--wm-narrow-w) !important;
+  max-width: var(--wm-narrow-w) !important;
+}
+html[data-skin='msn'][data-wm-narrow='1'] #wm-side-footer,
+html[data-skin='msn'][data-wm-narrow='1'] #wm-side-title span,
+html[data-skin='msn'][data-wm-narrow='1'] #wm-profile > :not(.wm-profile-picture),
+html[data-skin='msn'][data-wm-narrow='1'] #side :is([data-testid='chat-list-search-container'], [role='tablist']),
+html[data-skin='msn'][data-wm-narrow='1'] #side header[data-testid='chatlist-header'] {
+  display: none !important;
+}
+html[data-skin='msn'][data-wm-narrow='1'] #wm-profile {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+html[data-skin='msn'][data-wm-narrow='1'] #wm-side-title {
+  justify-content: center;
+}
+html[data-skin='msn'][data-wm-narrow='1'] #pane-side [data-testid='cell-frame-container'] {
+  justify-content: center !important;
+  padding: 0 !important;
+}
+html[data-skin='msn'][data-wm-narrow='1'] #pane-side [data-testid='cell-frame-container'] > :not(:first-child) {
+  display: none !important;
+}
+/* Unread: a small badge on the picture instead of the hidden counter. */
+html[data-skin='msn'][data-wm-narrow='1'] #pane-side [data-wm-unread='1'] [data-testid='cell-frame-container'] {
+  position: relative;
+}
+html[data-skin='msn'][data-wm-narrow='1'] #pane-side [data-wm-unread='1'] [data-testid='cell-frame-container']::after {
+  content: '';
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #5d9cf0, #1f5fc8);
+  box-shadow: 0 0 0 2px var(--m75-panel);
 }

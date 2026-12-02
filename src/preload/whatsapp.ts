@@ -388,6 +388,9 @@ function bindSidebar(): void {
   })
 }
 
+/** Below this page width (CSS pixels, after the app's zoom) the list shows only pictures. */
+const NARROW_AT = 900
+
 function placeOverlay(): void {
   if (!overlay) return
   const main = document.querySelector<HTMLElement>(SEL.main)
@@ -398,6 +401,18 @@ function placeOverlay(): void {
     layoutObserver.disconnect()
     layoutNodes.forEach(node => layoutObserver?.observe(node))
     observedLayout = layoutNodes
+  }
+  // Small window: the contact list shrinks to a column of pictures so the conversation
+  // keeps its room. The list's column is the box under #side that sits beside #main.
+  const narrow = state === 'ready' && skin() === 'msn' && window.innerWidth < NARROW_AT
+  setData(html(), 'wmNarrow', narrow ? '1' : '0')
+  if (side && main) {
+    let column: HTMLElement = side
+    while (column.parentElement && !column.parentElement.contains(main)) column = column.parentElement
+    if (!column.dataset.wmSideCol) {
+      document.querySelector('[data-wm-side-col]')?.removeAttribute('data-wm-side-col')
+      setData(column, 'wmSideCol', '1')
+    }
   }
   const sideRect = side?.getBoundingClientRect()
   const sideVisible = state === 'ready' && skin() !== 'off' && !!sideRect && sideRect.width > 0 && sideRect.height > 0
@@ -945,6 +960,9 @@ function watchChatList(): void {
     }
     const badge = row.querySelector(SEL.unreadBadge)
     setData(row, 'wmUnread', badge ? '1' : '0')
+    // With only pictures showing (small window), the name comes up on hover.
+    const tip = html().dataset.wmNarrow === '1' ? name : ''
+    if (row.title !== tip) row.title = tip
     if (!badge || !name) continue
     const count = badgeCount(badge)
     next.set(name, count)
