@@ -330,11 +330,24 @@ html[data-skin='msn'] #wm-pic-own {
 }
 
 /* ------------------------------------------------------- small window */
-/* The conversation comes first: the contact list becomes a column of display pictures
-   (the name shows on hover), without the search box, the heading or the footer. */
+/* WhatsApp gives its panes a minimum width (748 px): in a smaller window the right part
+   of the conversation (Enviar, the display pictures) ended up off screen. */
+html[data-skin='msn'] [data-testid='wa-web-main-screen'] > div {
+  min-width: 0 !important;
+}
+/* Its empty side drawers keep a border that showed as a line across the conversation. */
+html[data-skin='msn'] :is([data-testid='drawer-left'], [data-testid='drawer-middle']):not(:has(*)) {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* With a chat open, the conversation comes first: the contact list becomes a column of
+   display pictures (the name shows on hover, a dot marks unread chats). Its heading and
+   filters step aside; "Buscar un contacto" and "Personaliza" stay as two icons, and the
+   first opens the whole list again until a chat is chosen. */
 html[data-skin='msn'][data-wm-narrow='1'] {
   --wm-narrow-w: 84px;
-  --wm-side-footer-h: 0px;
+  --wm-side-footer-h: 76px;
 }
 html[data-skin='msn'][data-wm-narrow='1'] [data-wm-side-col='1'] {
   flex: 0 0 var(--wm-narrow-w) !important;
@@ -342,20 +355,51 @@ html[data-skin='msn'][data-wm-narrow='1'] [data-wm-side-col='1'] {
   min-width: var(--wm-narrow-w) !important;
   max-width: var(--wm-narrow-w) !important;
 }
-html[data-skin='msn'][data-wm-narrow='1'] #wm-side-footer,
+html[data-skin='msn'][data-wm-narrow='1'] [data-wm-side-col='1'] > header[data-testid='chatlist-header'],
+html[data-skin='msn'][data-wm-narrow='1'] #side :is([data-testid='chat-list-search-container'], [data-testid='chat_list_filters_row'], [role='tablist']),
 html[data-skin='msn'][data-wm-narrow='1'] #wm-side-title span,
-html[data-skin='msn'][data-wm-narrow='1'] #wm-profile > :not(.wm-profile-picture),
-html[data-skin='msn'][data-wm-narrow='1'] #side :is([data-testid='chat-list-search-container'], [role='tablist']),
-html[data-skin='msn'][data-wm-narrow='1'] #side header[data-testid='chatlist-header'] {
+html[data-skin='msn'][data-wm-narrow='1'] #wm-profile > :not(.wm-profile-picture) {
   display: none !important;
 }
-html[data-skin='msn'][data-wm-narrow='1'] #wm-profile {
+html[data-skin='msn'][data-wm-narrow='1'] #wm-profile,
+html[data-skin='msn'][data-wm-narrow='1'] #wm-side-title {
   justify-content: center;
   padding-left: 0;
   padding-right: 0;
 }
-html[data-skin='msn'][data-wm-narrow='1'] #wm-side-title {
+html[data-skin='msn'][data-wm-narrow='1'] #wm-side-footer {
+  align-items: center;
   justify-content: center;
+  gap: 4px;
+  padding: 4px 0;
+}
+/* Only the magnifier: the label is a bare text node, so the button's font goes to 0 (the
+   generic #wm-root button rule would win without !important). */
+html[data-skin='msn'][data-wm-narrow='1'] .wm-add-contact {
+  height: auto;
+  padding: 0;
+}
+html[data-skin='msn'][data-wm-narrow='1'] .wm-add-contact button {
+  font-size: 0 !important;
+  padding: 6px;
+}
+html[data-skin='msn'][data-wm-narrow='1'] .wm-add-contact button svg {
+  width: 18px;
+  height: 18px;
+}
+/* A thin scrollbar, so it does not cover the pictures. */
+html[data-skin='msn'][data-wm-narrow='1'] #pane-side::-webkit-scrollbar {
+  width: 5px !important;
+}
+html[data-skin='msn'][data-wm-narrow='1'] .wm-ad {
+  width: auto;
+  height: 32px;
+  margin: 0;
+  padding: 4px 8px;
+  justify-content: center;
+}
+html[data-skin='msn'][data-wm-narrow='1'] .wm-ad > div {
+  display: none;
 }
 html[data-skin='msn'][data-wm-narrow='1'] #pane-side [data-testid='cell-frame-container'] {
   justify-content: center !important;
@@ -364,7 +408,6 @@ html[data-skin='msn'][data-wm-narrow='1'] #pane-side [data-testid='cell-frame-co
 html[data-skin='msn'][data-wm-narrow='1'] #pane-side [data-testid='cell-frame-container'] > :not(:first-child) {
   display: none !important;
 }
-/* Unread: a small badge on the picture instead of the hidden counter. */
 html[data-skin='msn'][data-wm-narrow='1'] #pane-side [data-wm-unread='1'] [data-testid='cell-frame-container'] {
   position: relative;
 }
@@ -378,4 +421,21 @@ html[data-skin='msn'][data-wm-narrow='1'] #pane-side [data-wm-unread='1'] [data-
   border-radius: 50%;
   background: linear-gradient(180deg, #5d9cf0, #1f5fc8);
   box-shadow: 0 0 0 2px var(--m75-panel);
+}
+
+/* WhatsApp's list filters (All, Unread, Favorites…): small flat Messenger tabs. */
+html[data-skin='msn'] [data-testid='chat_list_filters_row'] button {
+  background: var(--m75-field) !important;
+  border: 1px solid var(--m75-field-line) !important;
+  border-radius: 3px !important;
+  color: var(--m75-text) !important;
+  box-shadow: none !important;
+}
+html[data-skin='msn'] [data-testid='chat_list_filters_row'] button * {
+  background: transparent !important;
+  color: inherit !important;
+}
+html[data-skin='msn'] [data-testid='chat_list_filters_row'] button:is([aria-pressed='true'], [aria-selected='true'], [aria-checked='true']) {
+  background: var(--m75-select) !important;
+  border-color: var(--m75-select-line) !important;
 }

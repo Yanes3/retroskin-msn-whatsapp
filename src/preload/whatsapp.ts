@@ -390,6 +390,20 @@ function bindSidebar(): void {
 
 /** Below this page width (CSS pixels, after the app's zoom) the list shows only pictures. */
 const NARROW_AT = 900
+/** "Buscar un contacto" in a small window opens the list up until a chat is chosen. */
+let listOpen = false
+// ...or until a chat row or the conversation is clicked, or Escape is pressed.
+function closeList(event: Event): void {
+  if (!listOpen) return
+  const target = event.target as Element | null
+  const escape = event.type === 'keydown' && (event as KeyboardEvent).key === 'Escape'
+  if (!escape && !target?.closest?.('#main, #pane-side [role="row"]')) return
+  listOpen = false
+  setTimeout(placeOverlay, 0)
+}
+// On click, not mousedown: the list must not shrink from under the pointer mid-click.
+window.addEventListener('click', closeList, true)
+window.addEventListener('keydown', closeList, true)
 
 function placeOverlay(): void {
   if (!overlay) return
@@ -404,7 +418,10 @@ function placeOverlay(): void {
   }
   // Small window: the contact list shrinks to a column of pictures so the conversation
   // keeps its room. The list's column is the box under #side that sits beside #main.
-  const narrow = state === 'ready' && skin() === 'msn' && window.innerWidth < NARROW_AT
+  // Only with a chat open (otherwise there is nothing to make room for), and not while the
+  // list is opened up to search.
+  const chatOpen = !!main && main.getBoundingClientRect().width > 0
+  const narrow = state === 'ready' && skin() === 'msn' && chatOpen && !listOpen && window.innerWidth < NARROW_AT
   setData(html(), 'wmNarrow', narrow ? '1' : '0')
   if (side && main) {
     let column: HTMLElement = side
@@ -688,6 +705,7 @@ function updateConversation(): void {
   const { name, subtitle } = headerInfo()
   if (name !== currentChat) {
     currentChat = name
+    listOpen = false
     chatOpenedAt = Date.now()
     seenIds.clear()
     wasOnline = ONLINE_RE.test(subtitle)
@@ -1118,6 +1136,10 @@ async function sendNudge(): Promise<void> {
 }
 
 function focusSearch(): void {
+  if (html().dataset.wmNarrow === '1') {
+    listOpen = true
+    placeOverlay()
+  }
   const box = first<HTMLElement>(SEL.searchBox)
   if (!box) return notice('No encontré el buscador de WhatsApp.')
   box.scrollIntoView({ block: 'nearest' })
@@ -1302,7 +1324,28 @@ function diagnose(): void {
           return `${'  '.repeat(Math.min(12, depth(el, footer)))}${describe(el)} wm=${(el as HTMLElement).dataset.wmFooterBtn ?? ''} x=${Math.round(r.left - mainLeft)} w=${Math.round(r.width)} p=${s.padding} m=${s.margin} gap=${s.gap} vis=${s.visibility}`
         })
     : []
-  ipcRenderer.send('wa:diag', { at: new Date().toISOString(), state, skin: skin(), buttons, fields, footerButtons, fileInputs, layers, rowIcons, scrollDown, scroll, mainButtons, messageBoxes, footerBoxes, width: window.innerWidth })
+  // The page's big boxes (at least 40 px both ways), from #app down: how WhatsApp lays out
+  // the list, the icon rail and the chat at this window size. No texts.
+  const layout: string[] = []
+  const app = document.getElementById('app')
+  const walk = (el: Element, level: number): void => {
+    if (level > 14 || layout.length > 220) return
+    for (const child of el.children) {
+      if (child.closest('svg') || child.closest('#pane-side [role="row"]') || child.closest('[data-id]')) continue
+      const r = child.getBoundingClientRect()
+      if (r.width < 40 || r.height < 40) continue
+      const st = getComputedStyle(child)
+      const marks = Object.entries((child as HTMLElement).dataset ?? {}).filter(([k]) => k.startsWith('wm')).map(([k, v]) => `${k}=${v}`).join(',')
+      layout.push(`${'  '.repeat(level)}${describe(child)} [${[r.left, r.top, r.width, r.height].map(Math.round).join(',')}] ${st.display}${st.position !== 'static' ? ' ' + st.position : ''} flex=${st.flex} gtc=${st.display.includes('grid') ? st.gridTemplateColumns : ''} minw=${st.minWidth} ov=${st.overflow} ${marks}`)
+      walk(child, level + 1)
+    }
+  }
+  if (app) walk(app, 0)
+  const overlayParts = overlay ? [...overlay.querySelectorAll(':scope > *')].map((el) => {
+    const r = el.getBoundingClientRect()
+    return `${describe(el)} [${[r.left, r.top, r.width, r.height].map(Math.round).join(',')}] display=${getComputedStyle(el).display}`
+  }) : []
+  ipcRenderer.send('wa:diag', { at: new Date().toISOString(), state, skin: skin(), buttons, fields, footerButtons, fileInputs, layers, rowIcons, scrollDown, scroll, mainButtons, messageBoxes, footerBoxes, layout, overlayParts, width: window.innerWidth, height: window.innerHeight, narrow: html().dataset.wmNarrow })
   notice('Diagnóstico guardado.')
 }
 window.addEventListener(
