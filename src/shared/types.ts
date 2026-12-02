@@ -96,12 +96,18 @@ export interface ShellApi {
   openMenu(menu: MenuId, x: number, y: number): void
   setWaVisible(visible: boolean): void
   setIcon(dataUrl: string): void
+  /** The desktop tiles windows itself (no minimize/maximize in the frame). */
+  tiling: boolean
   /** A sound file as a data: URL; null when there is none (the synthesized one plays). */
   soundFile(source: 'msn' | 'icq' | 'custom', sound: SoundId): Promise<string | null>
-  /** Opens a file picker and keeps a copy as your own sound; false when cancelled. */
+  /** Opens a file picker and keeps a copy, pending until commitPicks, as your own sound; false when cancelled. */
   pickSound(sound: SoundId): Promise<boolean>
   /** Opens a file picker and keeps a copy as the conversation background; false when cancelled. */
   pickBackground(): Promise<boolean>
+  /** Aceptar in Opciones: the picked sound and background files replace the ones in use. */
+  commitPicks(): Promise<void>
+  /** Cancelar in Opciones: the picked files are thrown away. */
+  discardPicks(): void
   openSoundsFolder(): void
   sendNudge(): void
   onSettings(cb: (settings: Settings) => void): void

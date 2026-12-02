@@ -18,9 +18,10 @@ const esc = (text: string): string =>
 
 /*
  * Tiling compositors on Linux (Hyprland, Omarchy) have no minimize, and they place and
- * size windows themselves: there only the close button means anything.
+ * size windows themselves: there only the close button means anything. GNOME, KDE and
+ * other floating desktops keep all three (main decides, see tilingDesktop).
  */
-const tiling = navigator.userAgent.includes('Linux')
+const tiling = window.messenger?.tiling ?? navigator.userAgent.includes('Linux')
 
 const winButtons = (maximized: boolean): string => `
   <div class="tbtns">${

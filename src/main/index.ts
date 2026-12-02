@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import {
   app,
@@ -198,6 +198,18 @@ let shaking = false
 let lastShake = 0
 
 /**
+ * A tiling compositor (Hyprland/Omarchy, Sway, i3, niri…) places and sizes windows itself
+ * and has no minimize: there the frame shows only the close button. Floating desktops such
+ * as GNOME or KDE keep minimize and maximize.
+ */
+function tilingDesktop(): boolean {
+  if (process.platform !== 'linux') return false
+  const env = process.env
+  if (env.HYPRLAND_INSTANCE_SIGNATURE || env.SWAYSOCK || env.I3SOCK || env.NIRI_SOCKET) return true
+  return /hyprland|sway|i3|niri|river|bspwm|qtile|dwm|awesome|xmonad|herbstluft/i.test(`${env.XDG_CURRENT_DESKTOP ?? ''}:${env.XDG_SESSION_DESKTOP ?? ''}`)
+}
+
+/**
  * Shake inside the window: the frame shakes with CSS and the WhatsApp view, which is a
  * separate layer, is moved with it. Used when the window itself cannot move: maximized,
  * fullscreen, or on Linux, where tiling compositors such as Hyprland ignore setPosition.
@@ -297,7 +309,9 @@ function registerSidebarEvents(): void {
 /**
  * The open chat and the chat list can both report the same new message (WhatsApp also
  * bumps the open chat's unread count while the window has no focus), and their texts
- * do not always match (group prefixes, emoji). One alert per contact every few seconds.
+ * do not always match (group prefixes, emoji). One alert per chat every few seconds: the
+ * key is the chat's title, since the open chat names the author (in a group, or a contact
+ * whose push-name differs from the saved name) while the list names the chat.
  */
 const recentAlerts = new Map<string, number>()
 function firstAlert(key: string): boolean {
@@ -333,18 +347,18 @@ function registerWaEvents(): void {
   const flash = (): void => {
     if (process.platform !== 'linux' && win && !win.isFocused()) win.flashFrame(true)
   }
-  ipcMain.on('wa:nudge-received', (event, { name, picture }: { name: string; picture?: string }) => {
-    if (!fromWa(event) || !firstAlert(`nudge:${name}`)) return
+  ipcMain.on('wa:nudge-received', (event, { name, chat, picture }: { name: string; chat?: string; picture?: string }) => {
+    if (!fromWa(event) || !firstAlert(`nudge:${chat || name}`)) return
     play('nudge')
     shake()
     flash()
     toast('nudge', name, 'te envió un zumbido.', picture)
   })
-  ipcMain.on('wa:incoming', (event, { name, preview, openChat, picture }: { name: string; preview: string; openChat: boolean; picture?: string }) => {
+  ipcMain.on('wa:incoming', (event, { name, chat, preview, openChat, picture }: { name: string; chat?: string; preview: string; openChat: boolean; picture?: string }) => {
     if (!fromWa(event)) return
     const focused = !!win?.isFocused()
     if (openChat && focused) return
-    if (!firstAlert(`message:${name}`)) return
+    if (!firstAlert(`message:${chat || name}`)) return
     play('message')
     if (!focused) {
       flash()
@@ -356,6 +370,20 @@ function registerWaEvents(): void {
     play('online')
     if (!win?.isFocused()) toast('online', name, '')
   })
+}
+
+/*
+ * Some desktops (GNOME without an AppIndicator extension) show no tray at all, so a window
+ * closed to the tray would seem gone while it keeps running. The first time, say where it is.
+ */
+function showTrayHint(): void {
+  if (store.trayHintShown() || !Notification.isSupported()) return
+  store.markTrayHintShown()
+  new Notification({
+    title: 'Retro Messenger sigue abierto',
+    body: 'Vuelve a abrirlo desde el icono de la bandeja o desde el lanzador. Para cerrarlo del todo, desactiva «Al cerrar, seguir en la bandeja» en Opciones.',
+    silent: true
+  }).show()
 }
 
 function toast(kind: 'message' | 'online' | 'nudge', name: string, text: string, picture?: string): void {
@@ -378,6 +406,7 @@ function toast(kind: 'message' | 'online' | 'nudge', name: string, text: string,
  * follow the desktop theme and never take focus.
  */
 const liveNotifications = new Set<Notification>()
+const MAX_LIVE_NOTIFICATIONS = 20
 /** The contact's WhatsApp photo, fetched with WhatsApp's own session; the app icon otherwise. */
 async function notificationIcon(picture?: string): Promise<Electron.NativeImage | string> {
   if (picture && /^https:\/\/[^/]*\.whatsapp\.net\//.test(picture) && wa) {
@@ -400,6 +429,12 @@ async function systemNotification(kind: 'message' | 'online' | 'nudge', name: st
   const body = kind === 'message' ? text : kind === 'nudge' ? 'Te envió un zumbido.' : 'Acaba de iniciar sesión.'
   const n = new Notification({ title, body, icon: await notificationIcon(picture), silent: true })
   liveNotifications.add(n)
+  // Kept so a click still works, but many daemons never report a timed-out one as closed:
+  // only the newest few stay referenced (older ones are long gone from the screen anyway).
+  for (const old of liveNotifications) {
+    if (liveNotifications.size <= MAX_LIVE_NOTIFICATIONS) break
+    liveNotifications.delete(old)
+  }
   const forget = (): void => void liveNotifications.delete(n)
   n.on('click', () => (open(), forget()))
   n.on('close', forget)
@@ -619,6 +654,7 @@ function createWindow(): void {
     alwaysOnTop: s.alwaysOnTop,
     webPreferences: {
       preload: join(__dirname, '../preload/shell.js'),
+      additionalArguments: tilingDesktop() ? ['--wm-tiling'] : [],
       sandbox: false,
       contextIsolation: true,
       autoplayPolicy: 'no-user-gesture-required'
@@ -635,6 +671,7 @@ function createWindow(): void {
     if (!quitting && tray && settings().closeToTray) {
       event.preventDefault()
       win?.hide()
+      showTrayHint()
     }
   })
   win.on('closed', () => {
@@ -663,16 +700,22 @@ function registerShellEvents(): void {
     contentRect = rect
     placeView()
   })
+  // Each call gets a number: a slow snapshot must not undo a newer "show WhatsApp again"
+  // (a dialog opened and closed quickly left WhatsApp hidden).
+  let visibilityCall = 0
   ipcMain.on('shell:wa-visible', async (_event, visible: boolean) => {
+    const call = ++visibilityCall
     // A dialog hides WhatsApp (the frame cannot draw over it): leave a picture of it behind.
     if (!visible && waVisible && wa && waState !== 'loading') {
       try {
         const image = await wa.webContents.capturePage()
+        if (call !== visibilityCall) return
         sendShell('wa-snapshot', { url: image.toDataURL(), rect: contentRect })
       } catch {
         // No picture: the dialog shows over the plain background.
       }
     }
+    if (call !== visibilityCall) return
     waVisible = visible
     placeView()
   })
@@ -693,7 +736,11 @@ function registerShellEvents(): void {
   ipcMain.on('shell:nudge', () => sendWa('wa:send-nudge'))
   ipcMain.handle('shell:sound-file', (_event, source: string, sound: SoundId) => {
     if (!SOUND_IDS.includes(sound)) return null
-    if (source === 'custom') return fileAsDataUrl(join(soundsDir(), 'custom'), sound, AUDIO_TYPES)
+    // A sound picked in the open dialog is tried with Probar before it is accepted.
+    if (source === 'custom') {
+      const dir = join(soundsDir(), 'custom')
+      return fileAsDataUrl(pendingDir(dir), sound, AUDIO_TYPES) ?? fileAsDataUrl(dir, sound, AUDIO_TYPES)
+    }
     if (source !== 'msn' && source !== 'icq') return null
     // The user's own files win over the bundled originals; null falls back to the synthesized ones.
     for (const dir of [soundsDir(), bundledSoundsDir()]) {
@@ -706,6 +753,8 @@ function registerShellEvents(): void {
     SOUND_IDS.includes(sound) ? pickInto('Elige un sonido', AUDIO_TYPES, join(soundsDir(), 'custom'), sound, 5) : false
   )
   ipcMain.handle('shell:pick-background', () => pickInto('Elige una imagen de fondo', IMAGE_TYPES, backgroundsDir(), 'chat', 8))
+  ipcMain.handle('shell:picks-commit', () => commitPicks())
+  ipcMain.on('shell:picks-discard', discardPicks)
   ipcMain.on('shell:open-sounds', openSounds)
 }
 
@@ -733,10 +782,50 @@ async function pickInto(title: string, types: Record<string, string>, dir: strin
     dialog.showErrorBox(title, `El archivo pesa más de ${maxMb} MB.`)
     return false
   }
-  mkdirSync(dir, { recursive: true })
-  for (const other of Object.keys(types)) rmSync(join(dir, `${name}.${other}`), { force: true })
-  copyFileSync(source, join(dir, `${name}.${ext}`))
-  return true
+  // The pick waits in a "pending" folder until the dialog's Aceptar (commitPicks):
+  // Cancelar throws it away and the file in use stays as it was. Copying from the file in
+  // use is fine too, since nothing is deleted before the copy.
+  const pending = pendingDir(dir)
+  try {
+    mkdirSync(pending, { recursive: true })
+    const target = join(pending, `${name}.${ext}`)
+    if (source === target) return true
+    copyFileSync(source, `${target}.part`)
+    for (const other of Object.keys(types)) rmSync(join(pending, `${name}.${other}`), { force: true })
+    renameSync(`${target}.part`, target)
+    return true
+  } catch {
+    dialog.showErrorBox(title, 'No se pudo copiar el archivo.')
+    return false
+  }
+}
+
+const pendingDir = (dir: string): string => join(dir, '.pendiente')
+const pickDirs = (): string[] => [join(soundsDir(), 'custom'), backgroundsDir()]
+
+/** Aceptar in Opciones: the picked files replace the ones in use. */
+function commitPicks(): void {
+  for (const dir of pickDirs()) {
+    const pending = pendingDir(dir)
+    if (!existsSync(pending)) continue
+    try {
+      for (const file of readdirSync(pending)) {
+        if (file.endsWith('.part')) continue
+        const name = file.slice(0, file.lastIndexOf('.'))
+        const types = dir === backgroundsDir() ? IMAGE_TYPES : AUDIO_TYPES
+        for (const ext of Object.keys(types)) rmSync(join(dir, `${name}.${ext}`), { force: true })
+        renameSync(join(pending, file), join(dir, file))
+      }
+    } catch {
+      // Whatever could not be moved stays as it was.
+    }
+    rmSync(pending, { recursive: true, force: true })
+  }
+}
+
+/** Cancelar in Opciones: the picks are forgotten. */
+const discardPicks = (): void => {
+  for (const dir of pickDirs()) rmSync(pendingDir(dir), { recursive: true, force: true })
 }
 
 if (!app.requestSingleInstanceLock()) {
@@ -751,6 +840,7 @@ if (!app.requestSingleInstanceLock()) {
   if (process.platform === 'win32') app.setAppUserModelId('com.lisandro.retro-messenger')
   app.whenReady().then(() => {
     ensureSoundsDir()
+    discardPicks()
     registerShellEvents()
     registerWaEvents()
     createWindow()

@@ -37,6 +37,8 @@ const randomUin = (): string => String(100_000_000 + Math.floor(Math.random() * 
 interface Stored extends Settings {
   bounds?: Rectangle
   maximized?: boolean
+  /** The "still running in the tray" notice was shown once. */
+  trayHintShown?: boolean
 }
 
 let cache: Stored | undefined
@@ -79,6 +81,11 @@ export const store = {
     cache = { ...load(), ...patch }
     writeJson('settings.json', cache)
     return store.get()
+  },
+  trayHintShown: (): boolean => !!load().trayHintShown,
+  markTrayHintShown(): void {
+    cache = { ...load(), trayHintShown: true }
+    writeJson('settings.json', cache)
   },
   windowState: (): Pick<Stored, 'bounds' | 'maximized'> => ({ bounds: load().bounds, maximized: load().maximized }),
   saveWindowState(bounds: Rectangle, maximized: boolean): void {

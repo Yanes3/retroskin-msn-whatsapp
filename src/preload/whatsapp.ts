@@ -114,11 +114,14 @@ function applyBackground(root: HTMLElement, choice: string | undefined): void {
       if (customBackground.url) image = `url("${customBackground.url}")`
     } else if (!loadingBackground) {
       loadingBackground = true
-      void ipcRenderer.invoke('wa:background').then((url: string | null) => {
-        customBackground = { stamp, url }
-        loadingBackground = false
-        applySkin()
-      })
+      // A failed read must not block every later load: it counts as "no picture".
+      void ipcRenderer.invoke('wa:background')
+        .catch(() => null)
+        .then((url: string | null) => {
+          customBackground = { stamp, url }
+          loadingBackground = false
+          applySkin()
+        })
     }
   }
   const bg = image ? (choice as string) : undefined
@@ -565,7 +568,7 @@ function markMessages(chatName: string): void {
     const wink = nudge ? undefined : winkFor(plainText(text ?? bubble))
     if (wink) playWink(wink)
     if (out || mutedChats.has(chatName)) return
-    if (nudge) ipcRenderer.send('wa:nudge-received', { name: sender, picture: contactPicture() })
+    if (nudge) ipcRenderer.send('wa:nudge-received', { name: sender, chat: chatName, picture: contactPicture() })
     else if (!document.hasFocus()) {
       // The chat list names what arrived (voice note, sticker...) once it catches up.
       const raw = (text?.textContent ?? '').trim()
@@ -574,7 +577,7 @@ function markMessages(chatName: string): void {
         const fromList = listSummary(chatName).replace(new RegExp(`^${escapeRe(sender)}:\\s*`), '')
         const own = summarize(bubble, raw)
         const preview = own === NEW_MESSAGE && fromList ? fromList : own
-        ipcRenderer.send('wa:incoming', { name: sender, preview, openChat: true, picture })
+        ipcRenderer.send('wa:incoming', { name: sender, chat: chatName, preview, openChat: true, picture })
       }, 400)
     }
   })
@@ -827,9 +830,13 @@ function runTool(tool: string, button?: HTMLElement): void {
     return filesMenu(button ?? part('wm-convo-tools') ?? document.body)
   }
   if (tool === 'voice' || tool === 'webcam') {
-    const button = headerButton(tool === 'voice' ? 'voice' : 'video') ?? headerButton('voice')
+    // The webcam never falls back to a voice-call button: that would start a call the user
+    // did not ask for. A generic "Call" button (WhatsApp's menu with voice and video) is fine.
+    const button = tool === 'voice'
+      ? headerButton('voice')
+      : headerButton('video') ?? document.querySelector<HTMLElement>(`${SEL.header} [data-wm-header-btn="call"]`)
     if (button) return press(button)
-    return notice('WhatsApp no permite llamar desde esta conversación.')
+    return notice(tool === 'voice' ? 'WhatsApp no permite llamar desde esta conversación.' : 'WhatsApp no permite videollamadas desde esta conversación.')
   }
   notice('Esta función de Messenger no existe en WhatsApp.')
 }
@@ -922,8 +929,8 @@ function watchChatList(): void {
       const status = row.querySelector(SEL.listPreview)
       const preview = (status?.getAttribute('title') || status?.textContent || '').trim()
       const nudge = new RegExp(`(^|:\\s*)\\*?${NUDGE_TEXT}\\*?$`).test(preview)
-      if (nudge) ipcRenderer.send('wa:nudge-received', { name, picture: rowPicture(avatar) })
-      else ipcRenderer.send('wa:incoming', { name, preview: summarize(status?.parentElement ?? status, preview), openChat: name === currentChat, picture: rowPicture(avatar) })
+      if (nudge) ipcRenderer.send('wa:nudge-received', { name, chat: name, picture: rowPicture(avatar) })
+      else ipcRenderer.send('wa:incoming', { name, chat: name, preview: summarize(status?.parentElement ?? status, preview), openChat: name === currentChat, picture: rowPicture(avatar) })
     }
   }
   unreadByChat = next

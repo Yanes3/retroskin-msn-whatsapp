@@ -88,7 +88,13 @@ function openDialog(request: DialogRequest): void {
   modal.innerHTML = kind === 'options' ? optionsDialog(settings, tab) : aboutDialog(settings)
   modal.hidden = false
   api.setWaVisible(false)
+  let accepted = false
   const close = (): void => {
+    // Files picked with Archivo… / Elegir imagen… only count when Aceptar was pressed.
+    if (!accepted) {
+      api.discardPicks()
+      clearSoundCache()
+    }
     modal.hidden = true
     modal.innerHTML = ''
     modal.style.background = ''
@@ -137,8 +143,10 @@ function openDialog(request: DialogRequest): void {
     }
   })
 
-  form.addEventListener('submit', (event) => {
+  form.addEventListener('submit', async (event) => {
     event.preventDefault()
+    accepted = true
+    await api.commitPicks()
     const data = new FormData(form)
     const text = (name: string): string => String(data.get(name) ?? '').trim()
     const on = (name: string): boolean => data.has(name)
