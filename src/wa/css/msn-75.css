@@ -256,6 +256,22 @@ html[data-skin='msn'] #main footer [data-wm-footer-btn='attach'] {
   border-color: transparent !important;
   box-shadow: none !important;
 }
+/* A divider after the clip, and the text right after it: the hidden emoji button left
+   its wrappers (and their padding) as an empty gap between the two. */
+html[data-skin='msn'] #main footer[data-wm-composing='1'] [data-wm-footer-btn='attach'] {
+  border-right: 1px solid var(--m75-well-line) !important;
+  border-radius: 0 !important;
+  margin-right: 8px !important;
+  padding-right: 8px !important;
+}
+html[data-skin='msn'] #main footer[data-wm-composing='1'] div:has([data-wm-footer-btn='emoji']):not(:has([contenteditable], [data-wm-footer-btn='attach'])) {
+  width: 0 !important;
+  min-width: 0 !important;
+  flex: 0 0 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}
 html[data-skin='msn'] #wm-status {
   color: var(--m75-muted);
   background: var(--m75-panel);

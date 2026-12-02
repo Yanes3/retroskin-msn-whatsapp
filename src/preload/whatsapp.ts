@@ -1215,6 +1215,11 @@ function describe(el: Element): string {
   const style = getComputedStyle(el)
   return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${attr('data-testid')}${attr('role')}${attr('data-icon')} z=${style.zIndex} pe=${style.pointerEvents}`
 }
+function depth(el: Element, root: Element): number {
+  let n = 0
+  for (let p = el.parentElement; p && p !== root; p = p.parentElement) n++
+  return n
+}
 function diagnose(): void {
   const probe = (el: Element | null): unknown => {
     if (!el) return null
@@ -1267,7 +1272,19 @@ function diagnose(): void {
       return `${describe(el)} cls="${el.className && typeof el.className === 'string' ? el.className.slice(0, 60) : ''}" x=${Math.round(el.getBoundingClientRect().left - mainLeft)} pl=${s.paddingLeft} ml=${s.marginLeft} w=${Math.round(el.getBoundingClientRect().width)}`
     })
   })
-  ipcRenderer.send('wa:diag', { at: new Date().toISOString(), state, skin: skin(), buttons, fields, footerButtons, fileInputs, layers, rowIcons, scrollDown, scroll, mainButtons, messageBoxes, width: window.innerWidth })
+  // The composer row: every box from the footer down to the text box and its buttons,
+  // with position and spacing (no texts), to see what leaves room between them.
+  const footerBoxes = footer
+    ? [...footer.querySelectorAll('*')]
+        .filter((el) => !el.closest('svg') && !el.closest('[contenteditable] *') && el.getBoundingClientRect().height > 0)
+        .slice(0, 60)
+        .map((el) => {
+          const r = el.getBoundingClientRect()
+          const s = getComputedStyle(el)
+          return `${'  '.repeat(Math.min(12, depth(el, footer)))}${describe(el)} wm=${(el as HTMLElement).dataset.wmFooterBtn ?? ''} x=${Math.round(r.left - mainLeft)} w=${Math.round(r.width)} p=${s.padding} m=${s.margin} gap=${s.gap} vis=${s.visibility}`
+        })
+    : []
+  ipcRenderer.send('wa:diag', { at: new Date().toISOString(), state, skin: skin(), buttons, fields, footerButtons, fileInputs, layers, rowIcons, scrollDown, scroll, mainButtons, messageBoxes, footerBoxes, width: window.innerWidth })
   notice('Diagnóstico guardado.')
 }
 window.addEventListener(
