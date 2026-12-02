@@ -113,6 +113,10 @@ import { msnChrome, icqChrome, offChrome, optionsDialog } from '/src/renderer/sk
 const settings = ${JSON.stringify(settings)}
 const chrome = { msn: msnChrome, icq: icqChrome, off: offChrome }
 const stage = document.getElementById('stage')
+// ?w=652&h=670 sizes the stage, to try the skin at a given window size.
+const query = new URLSearchParams(location.search)
+if (query.get('w')) Object.assign(stage.style, { width: query.get('w') + 'px', maxWidth: 'none' })
+if (query.get('h')) stage.style.height = query.get('h') + 'px'
 let frame
 
 function render() {
@@ -157,7 +161,7 @@ let compact = false
 let large = false
 document.getElementById('compact').onclick = () => {
   compact = !compact
-  stage.style.width = compact ? '720px' : '1040px'
+  stage.style.width = compact ? '720px' : (query.get('w') ?? '1040') + 'px'
 }
 document.getElementById('dark').onclick = () => {
   settings.msnDark = !settings.msnDark
@@ -315,22 +319,48 @@ const messages = [
 const waStyle = `
   * { box-sizing: border-box; }
   html, body, #app { margin: 0; height: 100%; font: 13px Arial, sans-serif; }
-  #app { display: flex; background: #efeae2; }
-  #side { width: 310px; flex: none; display: flex; flex-direction: column; border-right: 1px solid #ccc; background: #fff; }
-  #side header { height: 44px; flex: none; padding: 6px 12px; display: flex; align-items: center; justify-content: space-between; }
-  h2 { font-size: 16px; margin: 0; }
+  /* Like WhatsApp: the page never scrolls; a window under 748px wide cuts the panes off. */
+  html, body { overflow: hidden; }
+  #app { background: #efeae2; }
+  #app > div { display: flex; height: 100%; }
+  #app > div > div { position: relative; flex: 1 1 auto; min-width: 0; height: 100%; }
+  [data-testid="wa-web-main-screen"] { display: flex; height: 100%; }
+  /* The pane container: rail, drawers, list column and conversation, side by side. */
+  .wa-panes { display: flex; position: relative; flex: 1 1 auto; min-width: 748px; height: 100%; overflow: hidden; }
+  /* Left icon rail (also a chatlist-header in WhatsApp). */
+  .wa-rail { flex: 0 0 64px; width: 64px; height: 100%; position: relative; z-index: 200; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 10px 0; background: #f0f2f5; border-right: 1px solid #d1d7db; }
+  .wa-rail > div { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .wa-rail button { color: #54656f; width: 40px; height: 40px; border-radius: 50%; border: 0; padding: 0; background: transparent; display: grid; place-items: center; }
+  .wa-rail button[aria-pressed="true"] { background: #d9dbdf; }
+  .wa-rail img { width: 32px; height: 32px; border-radius: 50%; }
+  /* WhatsApp's drawers: empty, transparent to the pointer, over everything. */
+  [data-testid="drawer-fullscreen"] { position: absolute; left: 64px; top: 0; right: 0; bottom: 0; pointer-events: none; overflow: hidden; }
+  .wa-drawers { position: absolute; inset: 0; display: flex; pointer-events: none; overflow: hidden; }
+  [data-testid="drawer-left"] { flex: 0 0 45%; position: relative; z-index: 300; pointer-events: none; border-right: 1px solid #d1d7db; }
+  [data-testid="drawer-middle"] { flex: 1 1 auto; }
+  /* The list column: heading, then #side. Real WhatsApp sizes it as a percentage. */
+  .wa-listcol { flex: 0 0 30%; position: relative; z-index: 200; display: flex; flex-direction: column; min-width: 0; height: 100%; background: #fff; border-right: 1px solid #d1d7db; }
+  .wa-listcol > header { height: 64px; flex: none; padding: 0 12px 0 16px; display: flex; align-items: center; justify-content: space-between; }
+  .wa-listcol > header > div { display: flex; gap: 4px; }
+  .wa-listcol > header button { color: #54656f; width: 40px; height: 40px; border: 0; border-radius: 50%; padding: 0; background: transparent; display: grid; place-items: center; }
+  h2 { font-size: 22px; margin: 0; }
   button { font: inherit; padding: 4px 6px; border: 1px solid #bcc3ca; background: #eee; }
-  #side header button { border: 0; background: transparent; }
-  [data-testid="chat-list-search-container"] { padding: 8px; }
+  #side { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; background: #fff; }
+  [data-testid="chat-list-search-container"] { flex: none; padding: 8px; }
   [data-testid="chat-list-search-container"] > div { padding: 4px; background: #eee; }
   input { width: 100%; border: 0; background: transparent; font: 12px Arial; }
-  #pane-side { flex: 1; min-height: 0; overflow: auto; }
+  [data-testid="chat_list_filters_row"] { flex: none; height: 42px; overflow: hidden; display: flex; align-items: center; gap: 8px; padding: 0 12px; white-space: nowrap; }
+  [data-testid="chat_list_filters_row"] button { border: 0; border-radius: 16px; padding: 6px 12px; background: #f0f2f5; color: #54656f; }
+  [data-testid="chat_list_filters_row"] button[aria-pressed="true"] { background: #d9fdd3; color: #008069; }
+  #pane-side { flex: 1; min-height: 0; overflow: hidden auto; }
+  .wa-archived { color: #54656f; width: 100%; height: 40px; display: flex; align-items: center; gap: 22px; padding: 0 24px; border: 0; background: transparent; text-align: left; }
   [data-testid="cell-frame-container"] { height: 72px; display: flex; align-items: center; padding: 6px 10px; gap: 8px; border-bottom: 1px solid #ddd; }
   .avatar { width: 36px; height: 36px; }
   .avatar img { width: 100%; height: 100%; }
   [data-testid="cell-frame-secondary"] { color: #777; margin-top: 4px; font-size: 11px; }
   [data-testid="icon-unread-count"] { border-radius: 8px; padding: 2px 5px; margin-left: auto; }
-  #main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .wa-maincol { flex: 1 1 auto; position: relative; overflow: hidden; min-width: 0; height: 100%; }
+  #main { height: 100%; display: flex; flex-direction: column; }
   #main[hidden] { display: none; }
   #main header { height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: #eee; }
   #main header > div { display: flex; gap: 10px; align-items: center; }
@@ -365,55 +395,96 @@ const wa = `<!doctype html>
   document.head.insertAdjacentHTML('beforeend', '<style>' + iconCssVars() + '</style>')
 </script>
 <script type="module" src="/src/preload/whatsapp.ts"></script>
-<div id="app">
-  <aside id="side">
-    <header data-testid="chatlist-header">
-      <h2><span data-testid="wa-wordmark">Chats</span></h2>
-      <button title="Nuevo chat">＋</button>
-    </header>
-    <div data-testid="chat-list-search-container">
-      <div><input role="textbox" placeholder="Buscar o empezar un chat"></div>
-    </div>
-    <div id="pane-side"><div data-testid="chat-list" style="position:relative;height:${many.length * 72}px">${rows}</div></div>
-    <script>
-      // Like WhatsApp: only the rows in view exist, placed by scrollTop / 72.
-      const pane = document.getElementById('pane-side')
-      const all = [...pane.querySelectorAll('[role=row]')]
-      const virt = () => {
-        const first = Math.floor(pane.scrollTop / 72) - 2, last = Math.ceil((pane.scrollTop + pane.clientHeight) / 72) + 2
-        all.forEach((row, i) => { row.style.display = i >= first && i <= last ? '' : 'none' })
-        window.__virt = { first, last, scrollTop: pane.scrollTop, clientHeight: pane.clientHeight }
-      }
-      pane.addEventListener('scroll', virt); new ResizeObserver(virt).observe(pane); virt()
-    </script>
-  </aside>
-  <main id="main">
-    <header data-testid="conversation-header">
-      <div>
-        <div role="button"><img src="/avatar.svg" width="32" alt="Ana"></div>
-        <div data-testid="conversation-info-header">
-          <b data-testid="conversation-info-header-chat-title">Ana García</b>
-          <span>en línea</span>
+<div id="app"><div><div>
+  <div data-testid="wa-web-main-screen">
+    <div class="wa-panes">
+      <header data-testid="chatlist-header" class="wa-rail">
+        <div data-testid="navbar-primary-section">
+          <button data-navbar-item-index="0" aria-label="Chats" aria-pressed="true"><span data-icon="chats-refreshed"><svg width="20" height="20" viewBox="0 0 20 20"><title>chats-refreshed</title><rect x="3" y="4" width="14" height="11" rx="3" fill="currentColor"/></svg></span></button>
+          <button data-navbar-item-index="1" aria-label="Llamadas" aria-pressed="false"><span data-icon="voice-call-refreshed"><svg width="20" height="20" viewBox="0 0 20 20"><title>voice-call-refreshed</title><circle cx="10" cy="10" r="6" fill="currentColor"/></svg></span></button>
+          <button data-navbar-item-index="2" aria-label="Estados" aria-pressed="false"><span data-icon="status-refreshed"><svg width="20" height="20" viewBox="0 0 20 20"><title>status-refreshed</title><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2"/></svg></span></button>
+          <button data-navbar-item-index="3" aria-label="Canales" aria-pressed="false"><span data-icon="newsletter-outline"><svg width="20" height="20" viewBox="0 0 20 20"><title>newsletter-outline</title><rect x="4" y="4" width="12" height="12" fill="currentColor"/></svg></span></button>
+          <button data-navbar-item-index="4" aria-label="Comunidades" aria-pressed="false"><span data-icon="community-refreshed-32"><svg width="20" height="20" viewBox="0 0 20 20"><title>community-refreshed-32</title><path d="M3 16a7 7 0 0 1 14 0Z" fill="currentColor"/></svg></span></button>
+        </div>
+        <div data-testid="navbar-footer-section">
+          <button data-navbar-item-index="5" aria-label="Archivos multimedia"><span data-icon="media-refreshed"><svg width="20" height="20" viewBox="0 0 20 20"><title>media-refreshed</title><rect x="3" y="3" width="14" height="14" rx="2" fill="currentColor"/></svg></span></button>
+          <button data-navbar-item-index="6" aria-label="Perfil"><img alt="" src="/avatar.svg"></button>
+        </div>
+      </header>
+      <div data-testid="drawer-fullscreen"></div>
+      <div class="wa-drawers">
+        <div data-testid="drawer-left"></div>
+        <div data-testid="drawer-middle"></div>
+      </div>
+      <div class="wa-listcol">
+        <header data-testid="chatlist-header">
+          <h2><span data-testid="wa-wordmark">Chats</span></h2>
+          <div>
+            <button aria-label="Nuevo chat" title="Nuevo chat"><span data-icon="new-chat-outline"><svg width="20" height="20" viewBox="0 0 20 20"><title>new-chat-outline</title><path d="M10 3v14M3 10h14" stroke="currentColor" stroke-width="2"/></svg></span></button>
+            <button aria-label="Menú" title="Menú"><span data-icon="menu"><svg width="20" height="20" viewBox="0 0 20 20"><title>menu</title><circle cx="10" cy="4" r="2" fill="currentColor"/><circle cx="10" cy="10" r="2" fill="currentColor"/><circle cx="10" cy="16" r="2" fill="currentColor"/></svg></span></button>
+          </div>
+        </header>
+        <div id="side">
+          <div data-testid="chat-list-search-container">
+            <div><input role="textbox" placeholder="Buscar o empezar un chat"></div>
+          </div>
+          <div data-testid="chat_list_filters_row" role="group" aria-label="Filtros de la lista de chats">
+            <button aria-pressed="true">Todos</button>
+            <button aria-pressed="false">No leídos 1</button>
+            <button aria-pressed="false">Favoritos</button>
+            <button aria-pressed="false" aria-label="Más filtros">▾</button>
+          </div>
+          <div id="pane-side">
+            <button class="wa-archived" aria-label="Archivados"><span data-icon="archive-refreshed"><svg width="20" height="20" viewBox="0 0 20 20"><title>archive-refreshed</title><path d="M3 4h14v4H3zM4 9h12v8H4z" fill="currentColor"/></svg></span><span>Archivados</span></button>
+            <div data-testid="chat-list" style="position:relative;height:${many.length * 72}px">${rows}</div>
+          </div>
+          <script>
+            // Like WhatsApp: only the rows in view exist, placed by scrollTop / 72
+            // (counted from the top of the list, under the "Archived" row).
+            const pane = document.getElementById('pane-side')
+            const list = pane.querySelector('[data-testid="chat-list"]')
+            const all = [...pane.querySelectorAll('[role=row]')]
+            const virt = () => {
+              const top = pane.scrollTop - list.offsetTop
+              const first = Math.floor(top / 72) - 2, last = Math.ceil((top + pane.clientHeight) / 72) + 2
+              all.forEach((row, i) => { row.style.display = i >= first && i <= last ? '' : 'none' })
+              window.__virt = { first, last, scrollTop: pane.scrollTop, clientHeight: pane.clientHeight }
+            }
+            pane.addEventListener('scroll', virt); new ResizeObserver(virt).observe(pane); virt()
+          </script>
         </div>
       </div>
-      <div>
-        <button aria-label="Videollamada"><svg width="14" height="14"><title>video-call</title><rect x="1" y="3" width="9" height="8" fill="#6c83a4"/></svg></button>
-        <button aria-label="Llamada de voz"><svg width="14" height="14"><title>voice-call</title><circle cx="7" cy="7" r="5" fill="#6c83a4"/></svg></button>
-        <button title="Opciones de conversación">⋮</button>
+      <div class="wa-maincol">
+        <div id="main" data-testid="conversation-panel-wrapper">
+        <header data-testid="conversation-header">
+          <div>
+            <div role="button"><img src="/avatar.svg" width="32" alt="Ana"></div>
+            <div data-testid="conversation-info-header">
+              <b data-testid="conversation-info-header-chat-title">Ana García</b>
+              <span>en línea</span>
+            </div>
+          </div>
+          <div>
+            <button aria-label="Videollamada"><svg width="14" height="14"><title>video-call</title><rect x="1" y="3" width="9" height="8" fill="#6c83a4"/></svg></button>
+            <button aria-label="Llamada de voz"><svg width="14" height="14"><title>voice-call</title><circle cx="7" cy="7" r="5" fill="#6c83a4"/></svg></button>
+            <button title="Opciones de conversación">⋮</button>
+          </div>
+        </header>
+        <div data-testid="conversation-background">${messages}</div>
+        <footer>
+          <button aria-label="Adjuntar"><svg width="14" height="14"><title>plus-rounded</title><path d="M7 1v12M1 7h12" stroke="#6c83a4" stroke-width="2"/></svg></button>
+          <button title="Emoticonos"><svg width="14" height="14"><title>smiley</title><circle cx="7" cy="7" r="6" fill="#f6bf33"/></svg></button>
+          <div contenteditable="true" role="textbox" aria-label="Mensaje ficticio" data-testid="conversation-compose-box-input"></div>
+          <button aria-label="Enviar mensaje" onclick="parent.postMessage({ kind: 'event', name: 'demo:send' }, location.origin)">
+            <svg width="14" height="14"><title>send</title><path d="M0 0 L14 7 L0 14Z" fill="#6c83a4"/></svg>
+          </button>
+          <button aria-label="Mensaje de voz"><svg width="14" height="14"><title>ptt</title><rect x="5" y="1" width="4" height="9" rx="2" fill="#6c83a4"/></svg></button>
+        </footer>
+        </div>
       </div>
-    </header>
-    <div data-testid="conversation-background">${messages}</div>
-    <footer>
-      <button aria-label="Adjuntar"><svg width="14" height="14"><title>plus-rounded</title><path d="M7 1v12M1 7h12" stroke="#6c83a4" stroke-width="2"/></svg></button>
-      <button title="Emoticonos"><svg width="14" height="14"><title>smiley</title><circle cx="7" cy="7" r="6" fill="#f6bf33"/></svg></button>
-      <div contenteditable="true" role="textbox" aria-label="Mensaje ficticio" data-testid="conversation-compose-box-input"></div>
-      <button aria-label="Enviar mensaje" onclick="parent.postMessage({ kind: 'event', name: 'demo:send' }, location.origin)">
-        <svg width="14" height="14"><title>send</title><path d="M0 0 L14 7 L0 14Z" fill="#6c83a4"/></svg>
-      </button>
-      <button aria-label="Mensaje de voz"><svg width="14" height="14"><title>ptt</title><rect x="5" y="1" width="4" height="9" rx="2" fill="#6c83a4"/></svg></button>
-    </footer>
-  </main>
-</div>
+    </div>
+  </div>
+</div></div></div>
 </html>`
 
 const avatarSvg =
