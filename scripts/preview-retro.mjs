@@ -42,6 +42,12 @@ const handlers = new Map()
 let settings = ${JSON.stringify(settings)}
 const emit = () => handlers.get('wa:settings')?.({}, settings)
 
+// The preview page is a single world: run the function right here.
+export const contextBridge = {
+  executeInMainWorld: ({ func, args = [] }) => func(...args),
+  exposeInMainWorld: (key, value) => { window[key] = value }
+}
+
 export const ipcRenderer = {
   on: (name, fn) => handlers.set(name, fn),
   invoke: async () => null,
