@@ -378,19 +378,19 @@ html[data-skin='msn'] [data-wm-first='1']::before {
   font: 12px Tahoma, Verdana, 'DejaVu Sans', sans-serif;
 }
 /* The time it was sent, next to the name: "Lau (14:02) dice:". */
-html[data-skin='msn'] [data-wm-first='1']:not([data-wm-time='']):not(:has([data-testid='author']))::before {
+html[data-skin='msn'] [data-wm-first='1']:not([data-wm-time='']):not(:has([data-testid='author']:not([data-testid='quoted-message'] *)))::before {
   content: attr(data-wm-sender) ' (' attr(data-wm-time) ') dice:';
 }
 /* Groups: WhatsApp already prints the author (next to their picture). */
-html[data-skin='msn'] [data-wm-msg]:has([data-testid='author'])::before {
+html[data-skin='msn'] [data-wm-msg]:has([data-testid='author']:not([data-testid='quoted-message'] *))::before {
   display: none !important;
 }
 html[data-skin='msn'] [data-wm-msg] [data-testid='author'] {
   color: #6d6d6d !important;
   font-weight: normal !important;
 }
-html[data-skin='msn'] [data-wm-msg] span[data-testid='author'] > span[data-testid='author']::after,
-html[data-skin='msn'] [data-wm-msg] [data-testid='author']:not(:has([data-testid='author']))::after {
+html[data-skin='msn'] [data-wm-msg] span[data-testid='author']:not([data-testid='quoted-message'] *) > span[data-testid='author']::after,
+html[data-skin='msn'] [data-wm-msg] [data-testid='author']:not(:has([data-testid='author'])):not([data-testid='quoted-message'] *)::after {
   content: ' dice:';
 }
 /* Date separators and system notices: plain grey text */

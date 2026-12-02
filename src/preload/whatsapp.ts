@@ -486,6 +486,8 @@ function headerInfo(): { name: string; subtitle: string } {
 
 let currentChat = ''
 let chatOpenedAt = 0
+/** Chats known to be groups (see markMessages). */
+const groupChats = new Set<string>()
 let wasOnline = false
 const seenIds = new Set<string>()
 let lastIncoming: { date: string; time: string } | undefined
@@ -524,8 +526,14 @@ function metaTime(meta: Element | null): string {
 
 function markMessages(chatName: string): void {
   const rows = [...document.querySelectorAll<HTMLElement>(SEL.rows)]
-  // In groups WhatsApp prints the author inside the bubble; the skin reuses it.
-  const group = !!document.querySelector(`${SEL.main} ${SEL.author}`)
+  // In groups WhatsApp prints the author inside the bubble; the skin reuses it. A reply's
+  // quote carries an author too, even in a one-to-one chat, and rows come and go while
+  // scrolling: counting those flipped the layout back and forth. Quotes don't count, and
+  // a chat seen once as a group stays one.
+  const group =
+    groupChats.has(chatName) ||
+    [...document.querySelectorAll(`${SEL.main} ${SEL.author}`)].some((a) => !a.closest(SEL.quotedMessage))
+  if (group) groupChats.add(chatName)
   const main = document.querySelector<HTMLElement>(SEL.main)
   if (main) setData(main, 'wmGroup', group ? '1' : '0')
   const seeding = Date.now() - chatOpenedAt < 2000
@@ -980,7 +988,7 @@ const escapeRe = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '
 function summarize(el: Element | null | undefined, raw: string): string {
   const marks = el
     ? [...el.querySelectorAll('[data-icon], [data-testid], svg title')]
-        .filter((n) => !n.closest('[data-testid="quoted-message"]'))
+        .filter((n) => !n.closest(SEL.quotedMessage))
         .map((n) => n.getAttribute('data-icon') ?? (n.tagName.toLowerCase() === 'title' ? n.textContent : n.getAttribute('data-testid')) ?? '')
         // Drop only the words that are not kinds: an unheard voice note's mic can carry
         // "unread" in its icon name, and dropping the whole mark lost the voice note.

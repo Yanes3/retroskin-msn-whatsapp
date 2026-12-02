@@ -305,7 +305,7 @@ html[data-skin='icq'] [data-wm-msg]:not([data-wm-first='1'])::before {
 html[data-skin='icq'] [data-wm-msg='out']::before {
   color: #0000c0 !important;
 }
-html[data-skin='icq'] [data-wm-msg]:has([data-testid='author'])::before {
+html[data-skin='icq'] [data-wm-msg]:has([data-testid='author']:not([data-testid='quoted-message'] *))::before {
   display: none !important;
 }
 html[data-skin='icq'] [data-wm-msg] [data-testid='author'] {
