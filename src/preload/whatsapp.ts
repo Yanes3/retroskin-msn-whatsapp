@@ -8,7 +8,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import { BACKGROUND_PATTERNS, isPattern } from '@shared/backgrounds'
 import { CHAT_FONTS, NUDGE_TEXT, type Settings, type SkinId, type SkinMenuItem, type WaState } from '@shared/types'
 import { WINKS, winkFor, type Wink } from '@shared/winks'
-import { filesIcon, icqFlower, msnLogo, nudgeIcon, samplePicture, smileyIcon, svgUrl, voiceIcon, webcamIcon, winkIcon } from '@shared/icons'
+import { filesIcon, icqFlower, micIcon, msnLogo, nudgeIcon, samplePicture, smileyIcon, svgUrl, voiceIcon, webcamIcon, winkIcon } from '@shared/icons'
 import { sidebarProfile, sidebarFooter, sidebarTools } from '@shared/sidebar'
 import { buttonWithIcon, first, hasIcon, ICON, ONLINE_RE, PRE_PLAIN_RE, SEL, TYPING_RE } from '@wa/selectors'
 
@@ -297,6 +297,7 @@ function buildOverlay(): void {
         <button id="wm-emoji" title="${tr('Emoticonos', 'Emoticons')}">${smileyIcon(16)}<span class="wm-caret">▾</span></button>
         <button id="wm-nudge" title="${tr('Enviar un zumbido', 'Send a nudge')} (Ctrl+G)">${nudgeIcon(16)} ${tr('Zumbido', 'Nudge')}</button>
         <button id="wm-winks" data-wm-menu="winks" title="${tr('Enviar un guiño', 'Send a wink')}">${winkIcon(16)} ${tr('Guiños', 'Winks')}</button>
+        <button id="wm-voice-note" title="${tr('Grabar un mensaje de voz', 'Record a voice message')}">${micIcon(16)} ${tr('Audio', 'Audio')}</button>
       </div>
       <button id="wm-send" class="wm-msn-send" title="${tr('Enviar', 'Send')} (Enter)">${tr('Enviar', 'Send')}</button>
       <img id="wm-pic-contact" alt="" /><img id="wm-pic-own" alt="" />`
@@ -323,6 +324,7 @@ function buildOverlay(): void {
     if (emoji) press(emoji)
   })
   part('wm-send')?.addEventListener('click', () => pressSend())
+  part('wm-voice-note')?.addEventListener('click', () => recordVoiceNote())
   part('wm-convo-tools')?.addEventListener('click', (event) => {
     const tool = (event.target as HTMLElement).closest<HTMLElement>('[data-wm-tool]')
     if (tool) runTool(tool.dataset.wmTool ?? '', tool)
@@ -1137,6 +1139,23 @@ function pressSend(): void {
   else if ((box.textContent ?? '').trim()) {
     box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }))
   }
+}
+
+/**
+ * Start a voice note with WhatsApp's own microphone, hidden behind the MSN toolbar.
+ * WhatsApp only offers it while the text box is empty (the send arrow takes its place).
+ */
+function recordVoiceNote(): void {
+  const box = composer()
+  if (!box) return notice(tr('Abre una conversación para grabar un audio.', 'Open a conversation to record a voice message.'))
+  const footer = document.querySelector(SEL.footer)
+  const mic = footer?.querySelector<HTMLElement>('[data-wm-footer-btn="voice"]') ?? buttonWithIcon(footer ?? null, ICON.voice)
+  if (mic) return press(mic)
+  notice(
+    (box.textContent ?? '').trim()
+      ? tr('Envía o borra el texto para grabar un audio.', 'Send or clear the text to record a voice message.')
+      : tr('WhatsApp no permite grabar audios en esta conversación.', 'WhatsApp can’t record voice messages in this conversation.')
+  )
 }
 
 async function sendNudge(): Promise<void> {

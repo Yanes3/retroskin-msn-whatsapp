@@ -202,6 +202,16 @@ export function filesIcon(size = 24): string {
   )
 }
 
+/** Mensaje de voz: a desk microphone. */
+export function micIcon(size = 16): string {
+  return svg(
+    size,
+    `<rect x="11" y="3" width="10" height="16" rx="5" fill="#9fb8dc" stroke="#3a4a63" stroke-width="1.6"/>
+     <path d="M7 14v1a9 9 0 0 0 18 0v-1" fill="none" stroke="#3a4a63" stroke-width="2" stroke-linecap="round"/>
+     <path d="M16 24v4M11 29h10" stroke="#3a4a63" stroke-width="2" stroke-linecap="round"/>`
+  )
+}
+
 /** Voz: a headset. */
 export function voiceIcon(size = 24): string {
   return svg(
