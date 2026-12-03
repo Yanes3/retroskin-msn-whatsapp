@@ -31,7 +31,8 @@ const settings = {
   soundVolume: 80,
   soundChoice: { message: 'skin', nudge: 'skin', online: 'skin' },
   chatBackground: 'none',
-  chatBackgroundStamp: 0
+  chatBackgroundStamp: 0,
+  lang: 'en'
 }
 
 /* ------------------------------------------------- stand-in for 'electron' */
@@ -54,6 +55,11 @@ export const ipcRenderer = {
   send: (name, value) => {
     parent.postMessage({ kind: 'event', name, value }, location.origin)
     if (name === 'wa:hello') queueMicrotask(emit)
+    // As the main process does: WhatsApp's language becomes the app's.
+    if (name === 'wa:lang') {
+      settings = { ...settings, lang: /^es\\b/i.test(value) ? 'es' : 'en' }
+      queueMicrotask(emit)
+    }
     if (name === 'wa:profile-edit') {
       settings = { ...settings, ...value }
       queueMicrotask(emit)
@@ -117,6 +123,8 @@ const stage = document.getElementById('stage')
 const query = new URLSearchParams(location.search)
 if (query.get('w')) Object.assign(stage.style, { width: query.get('w') + 'px', maxWidth: 'none' })
 if (query.get('h')) stage.style.height = query.get('h') + 'px'
+// ?lang=es plays a WhatsApp in Spanish (its <html lang>); English otherwise.
+settings.lang = query.get('lang') === 'es' ? 'es' : 'en'
 let frame
 
 function render() {
@@ -126,7 +134,7 @@ function render() {
   document.getElementById('root').innerHTML = chrome[settings.skin](settings, false)
   if (!frame) {
     frame = document.createElement('iframe')
-    frame.src = '/wa'
+    frame.src = '/wa?lang=' + settings.lang
     frame.title = 'WhatsApp simulado'
   }
   if (!frame.isConnected) stage.append(frame)
@@ -377,6 +385,7 @@ const waStyle = `
 const wa = `<!doctype html>
 <html>
 <meta charset="utf-8">
+<script>document.documentElement.lang = new URLSearchParams(location.search).get('lang') || 'en'</script>
 <title>WhatsApp simulado</title>
 <style>${waStyle}</style>
 <link rel="stylesheet" href="/fonts.css">

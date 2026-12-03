@@ -52,10 +52,15 @@ visuales vistas en esta sesión vienen de ahí:
    `src/wa/css`. Una regla nueva puede perder contra otra sin que se note (pasó con el
    botón «Buscar un contacto» en modo estrecho). Además `:has()` sobre un DOM grande
    como el de WhatsApp es caro de recalcular.
-6. **Textos de WhatsApp en inglés.** «Type a message», «This message was deleted»,
-   «Today», «online»… salen en inglés porque WhatsApp usa el idioma del navegador
-   (`--lang=en-US`) mientras que el skin está en español. Probable arreglo: arrancar
-   Electron con idioma español (`app.commandLine.appendSwitch('lang', 'es-419')`).
+6. **Idioma mezclado.** Los textos de la app estaban fijos en español (MSN) o en inglés
+   (ICQ), sin importar el idioma de WhatsApp. **Corregido el 2026-12-02:** la app habla el
+   idioma de WhatsApp. El preload lee el `<html lang>` de WhatsApp (o el del navegador
+   mientras WhatsApp no lo pone), lo manda con `wa:lang` y el proceso principal lo guarda en
+   el ajuste `lang`. Inglés por defecto, español si WhatsApp está en español. Los textos
+   están en pares español/inglés con `translator()` de `src/shared/i18n.ts`; los del CSS
+   («dice:», «Para:») tienen una regla `html[data-wm-lang='es']` por cada texto. La vista
+   de prueba acepta `?lang=es`. El texto del zumbido (`*ZUMBIDO*`) no cambia con el idioma,
+   porque las otras copias de la app lo buscan así.
 7. **Detalles visuales pendientes:**
    - En modo estrecho la fila «Archivados» puede quedar con el texto cortado.
    - Los mensajes con foto, video o sticker tienen un recuadro más ancho que el archivo.
@@ -65,12 +70,11 @@ visuales vistas en esta sesión vienen de ahí:
 
 ## Recomendaciones, por prioridad
 
-1. Idioma español en WhatsApp (punto 6): un cambio pequeño en `src/main/index.ts`.
-2. Capturas automáticas de la vista de prueba a 3 tamaños (pequeño, mediano, grande) en
+1. Capturas automáticas de la vista de prueba a 3 tamaños (pequeño, mediano, grande) en
    claro y oscuro, para comparar antes de cada versión. Los scripts de
    `scripts/capture-web.mjs` ya sirven de base.
-3. Agrupar las reglas del skin MSN en capas CSS (`@layer base, msn75, dark, narrow`) para
+2. Agrupar las reglas del skin MSN en capas CSS (`@layer base, msn75, dark, narrow`) para
    dejar de depender de `!important` y del orden de los archivos.
-4. Repasar `markMessages` y `watchChatList` buscando otras decisiones que dependan de lo
+3. Repasar `markMessages` y `watchChatList` buscando otras decisiones que dependan de lo
    que está en pantalla.
-5. Añadir ESLint con reglas básicas de TypeScript.
+4. Añadir ESLint con reglas básicas de TypeScript.

@@ -16,7 +16,8 @@ import {
   type MenuItemConstructorOptions
 } from 'electron'
 import type { DialogRequest, MenuId, Rect, Settings, SkinId, SkinMenuItem, SoundId, WaState } from '@shared/types'
-import { CHAT_FONTS, SOUND_IDS, ICQ_STATUS_LABEL, MSN_STATUS_LABEL, type ChatFont, type IcqStatus, type MsnStatus } from '@shared/types'
+import { CHAT_FONTS, SOUND_IDS, ICQ_STATUSES, MSN_STATUSES, icqStatusLabel, msnStatusLabel, type ChatFont } from '@shared/types'
+import { langOf, translator } from '@shared/i18n'
 import { WINKS } from '@shared/winks'
 import winksCss from '@wa/css/winks.css?raw'
 import backgroundsCss from '@wa/css/backgrounds.css?raw'
@@ -333,6 +334,12 @@ function registerWaEvents(): void {
   ipcMain.on('wa:state', (event, state: WaState) => {
     if (fromWa(event) && ['loading', 'login', 'ready'].includes(state)) setWaState(state)
   })
+  // WhatsApp's language (its <html lang>): the whole app follows it.
+  ipcMain.on('wa:lang', (event, code: unknown) => {
+    if (!fromWa(event) || typeof code !== 'string') return
+    const lang = langOf(code)
+    if (lang !== settings().lang) updateSettings({ lang })
+  })
 
   ipcMain.on('wa:nudge-sent', (event) => {
     if (!fromWa(event)) return
@@ -352,7 +359,7 @@ function registerWaEvents(): void {
     play('nudge')
     shake()
     flash()
-    toast('nudge', name, 'te envió un zumbido.', picture)
+    toast('nudge', name, '', picture)
   })
   ipcMain.on('wa:incoming', (event, { name, chat, preview, openChat, picture }: { name: string; chat?: string; preview: string; openChat: boolean; picture?: string }) => {
     if (!fromWa(event)) return
@@ -379,15 +386,19 @@ function registerWaEvents(): void {
 function showTrayHint(): void {
   if (store.trayHintShown() || !Notification.isSupported()) return
   store.markTrayHintShown()
+  const tr = translator(settings().lang)
   new Notification({
-    title: 'Retro Messenger sigue abierto',
-    body: 'Vuelve a abrirlo desde el icono de la bandeja o desde el lanzador. Para cerrarlo del todo, desactiva «Al cerrar, seguir en la bandeja» en Opciones.',
+    title: tr('Retro Messenger sigue abierto', 'Retro Messenger is still running'),
+    body: tr(
+      'Vuelve a abrirlo desde el icono de la bandeja o desde el lanzador. Para cerrarlo del todo, desactiva «Al cerrar, seguir en la bandeja» en Opciones.',
+      'Open it again from the tray icon or the launcher. To quit it for good, turn off “Keep running in the tray when closed” in Options.'
+    ),
     silent: true
   }).show()
 }
 
 function toast(kind: 'message' | 'online' | 'nudge', name: string, text: string, picture?: string): void {
-  const { skin, toasts } = settings()
+  const { skin, toasts, lang } = settings()
   if (!toasts || skin === 'off' || !name) return
   const open = (): void => {
     if (!win) return
@@ -396,7 +407,7 @@ function toast(kind: 'message' | 'online' | 'nudge', name: string, text: string,
     win.focus()
   }
   if (process.platform === 'linux') void systemNotification(kind, name, text, open, picture)
-  else showToast({ skin, kind, name, text }, open)
+  else showToast({ skin, lang, kind, name, text }, open)
 }
 
 /*
@@ -425,8 +436,9 @@ async function notificationIcon(picture?: string): Promise<Electron.NativeImage 
 
 async function systemNotification(kind: 'message' | 'online' | 'nudge', name: string, text: string, open: () => void, picture?: string): Promise<void> {
   if (!Notification.isSupported()) return
-  const title = kind === 'message' ? `${name} dice:` : name
-  const body = kind === 'message' ? text : kind === 'nudge' ? 'Te envió un zumbido.' : 'Acaba de iniciar sesión.'
+  const tr = translator(settings().lang)
+  const title = kind === 'message' ? tr(`${name} dice:`, `${name} says:`) : name
+  const body = kind === 'message' ? text : kind === 'nudge' ? tr('Te envió un zumbido.', 'Sent you a nudge.') : tr('Acaba de iniciar sesión.', 'Has just signed in.')
   const n = new Notification({ title, body, icon: await notificationIcon(picture), silent: true })
   liveNotifications.add(n)
   // Kept so a click still works, but many daemons never report a timed-out one as closed:
@@ -445,21 +457,23 @@ async function systemNotification(kind: 'message' | 'online' | 'nudge', name: st
 
 function skinItems(): MenuItemConstructorOptions[] {
   const current = settings().skin
-  const { msnDark: dark, icqDark } = settings()
+  const { msnDark: dark, icqDark, lang } = settings()
+  const darkLabel = translator(lang)('oscuro', 'dark')
   return [
     { label: 'MSN Messenger 7.5', type: 'radio', checked: current === 'msn' && !dark, click: () => updateSettings({ skin: 'msn', msnDark: false }) },
-    { label: 'MSN Messenger 7.5 (oscuro)', type: 'radio', checked: current === 'msn' && dark, click: () => updateSettings({ skin: 'msn', msnDark: true }) },
+    { label: `MSN Messenger 7.5 (${darkLabel})`, type: 'radio', checked: current === 'msn' && dark, click: () => updateSettings({ skin: 'msn', msnDark: true }) },
     { label: 'ICQ 2000b', type: 'radio', checked: current === 'icq' && !icqDark, click: () => updateSettings({ skin: 'icq', icqDark: false }) },
-    { label: 'ICQ 2000b (oscuro)', type: 'radio', checked: current === 'icq' && icqDark, click: () => updateSettings({ skin: 'icq', icqDark: true }) },
+    { label: `ICQ 2000b (${darkLabel})`, type: 'radio', checked: current === 'icq' && icqDark, click: () => updateSettings({ skin: 'icq', icqDark: true }) },
     { label: 'WhatsApp original', type: 'radio', checked: current === 'off', click: () => updateSettings({ skin: 'off' }) }
   ]
 }
 
-function toggleItems(spanish: boolean): MenuItemConstructorOptions[] {
+function toggleItems(): MenuItemConstructorOptions[] {
   const s = settings()
+  const spanish = s.lang === 'es'
   return [
     { label: spanish ? 'Sonidos' : 'Sounds', type: 'checkbox', checked: s.sounds, click: () => updateSettings({ sounds: !s.sounds }) },
-    { label: spanish ? 'Sacudir la ventana con los zumbidos' : 'Shake window on Zumbido', type: 'checkbox', checked: s.shake, click: () => updateSettings({ shake: !s.shake }) },
+    { label: spanish ? 'Sacudir la ventana con los zumbidos' : 'Shake the window on nudges', type: 'checkbox', checked: s.shake, click: () => updateSettings({ shake: !s.shake }) },
     { label: spanish ? 'Avisos emergentes' : 'Pop-up alerts', type: 'checkbox', checked: s.toasts, click: () => updateSettings({ toasts: !s.toasts }) },
     { label: spanish ? 'Guiños animados' : 'Animated winks', type: 'checkbox', checked: s.winks, click: () => updateSettings({ winks: !s.winks }) },
     { label: spanish ? 'Siempre visible' : 'Always on top', type: 'checkbox', checked: s.alwaysOnTop, click: () => updateSettings({ alwaysOnTop: !s.alwaysOnTop }) },
@@ -468,16 +482,16 @@ function toggleItems(spanish: boolean): MenuItemConstructorOptions[] {
 }
 
 /** Picking a wink types its emoji in the open conversation and sends it, like the nudge does. */
-const winkItems = (spanish: boolean): MenuItemConstructorOptions[] =>
+const winkItems = (): MenuItemConstructorOptions[] =>
   WINKS.map((wink) => ({
-    label: `${wink.emoji}  ${spanish ? wink.label : wink.labelEn}`,
+    label: `${wink.emoji}  ${settings().lang === 'es' ? wink.label : wink.labelEn}`,
     click: () => sendWa('wa:send-wink', wink.id)
   }))
 
-function fontItems(spanish: boolean): MenuItemConstructorOptions[] {
-  const current = settings().chatFont
+function fontItems(): MenuItemConstructorOptions[] {
+  const { chatFont: current, lang } = settings()
   return (Object.keys(CHAT_FONTS) as ChatFont[]).map((font) => ({
-    label: spanish ? CHAT_FONTS[font].label : CHAT_FONTS[font].labelEn,
+    label: lang === 'es' ? CHAT_FONTS[font].label : CHAT_FONTS[font].labelEn,
     type: 'radio',
     checked: current === font,
     click: () => updateSettings({ chatFont: font })
@@ -489,61 +503,62 @@ const reloadWa = (): void => wa?.webContents.reload()
 
 function buildMenu(id: MenuId): MenuItemConstructorOptions[] {
   const s = settings()
+  const tr = translator(s.lang)
   switch (id) {
     case 'file':
       return [
-        { label: 'Cambiar de skin', submenu: skinItems() },
-        { label: 'Recargar WhatsApp', click: reloadWa },
+        { label: tr('Cambiar de skin', 'Change skin'), submenu: skinItems() },
+        { label: tr('Recargar WhatsApp', 'Reload WhatsApp'), click: reloadWa },
         { type: 'separator' },
-        { label: 'Cerrar', click: () => win?.close() },
-        { label: 'Salir', click: quit }
+        { label: tr('Cerrar', 'Close'), click: () => win?.close() },
+        { label: tr('Salir', 'Exit'), click: quit }
       ]
     case 'contacts':
-      return [{ label: 'Buscar un contacto…', accelerator: 'Ctrl+F', click: () => sendWa('wa:focus-search') }]
+      return [{ label: tr('Buscar un contacto…', 'Search for a contact…'), accelerator: 'Ctrl+F', click: () => sendWa('wa:focus-search') }]
     case 'actions':
       return [
-        { label: 'Enviar un zumbido', accelerator: 'Ctrl+G', click: () => sendWa('wa:send-nudge') },
-        { label: 'Enviar un guiño', submenu: winkItems(true) }
+        { label: tr('Enviar un zumbido', 'Send a nudge'), accelerator: 'Ctrl+G', click: () => sendWa('wa:send-nudge') },
+        { label: tr('Enviar un guiño', 'Send a wink'), submenu: winkItems() }
       ]
     case 'font':
-      return fontItems(s.skin !== 'icq')
+      return fontItems()
     case 'winks':
-      return winkItems(s.skin !== 'icq')
+      return winkItems()
     case 'tools':
       return [
         { label: 'Skin', submenu: skinItems() },
         { type: 'separator' },
-        ...toggleItems(true),
+        ...toggleItems(),
         { type: 'separator' },
-        { label: 'Carpeta de sonidos…', click: openSounds },
-        { label: 'Opciones…', click: () => sendShell('dialog', 'options') }
+        { label: tr('Carpeta de sonidos…', 'Sounds folder…'), click: openSounds },
+        { label: tr('Opciones…', 'Options…'), click: () => sendShell('dialog', 'options') }
       ]
     case 'help':
-      return [{ label: 'Acerca de Messenger', click: () => sendShell('dialog', 'about') }]
+      return [{ label: tr('Acerca de Messenger', 'About Messenger'), click: () => sendShell('dialog', 'about') }]
     case 'status':
-      return (Object.keys(MSN_STATUS_LABEL) as MsnStatus[]).map((status) => ({
-        label: MSN_STATUS_LABEL[status],
+      return MSN_STATUSES.map((status) => ({
+        label: msnStatusLabel(status, s.lang),
         type: 'radio',
         checked: s.msnStatus === status,
         click: () => updateSettings({ msnStatus: status })
       }))
     case 'icq-main':
       return [
-        { label: 'Change Skin', submenu: skinItems() },
-        { label: 'Preferences', submenu: [...toggleItems(false), { type: 'separator' }, { label: 'Sounds folder…', click: openSounds }] },
-        { label: 'My Details (Nick / ICQ#)…', click: () => sendShell('dialog', 'options') },
+        { label: tr('Cambiar de skin', 'Change Skin'), submenu: skinItems() },
+        { label: tr('Preferencias', 'Preferences'), submenu: [...toggleItems(), { type: 'separator' }, { label: tr('Carpeta de sonidos…', 'Sounds folder…'), click: openSounds }] },
+        { label: tr('Mis datos (apodo / ICQ#)…', 'My Details (Nick / ICQ#)…'), click: () => sendShell('dialog', 'options') },
         { type: 'separator' },
-        { label: 'Reload', click: reloadWa },
-        { label: 'About ICQ…', click: () => sendShell('dialog', 'about') },
+        { label: tr('Recargar', 'Reload'), click: reloadWa },
+        { label: tr('Acerca de ICQ…', 'About ICQ…'), click: () => sendShell('dialog', 'about') },
         { type: 'separator' },
-        { label: 'Shut Down', click: quit }
+        { label: tr('Salir', 'Shut Down'), click: quit }
       ]
     case 'icq-services':
       return [
-        { label: 'Find/Add Users', accelerator: 'Ctrl+F', click: () => sendWa('wa:focus-search') },
-        { label: 'Send Zumbido!', accelerator: 'Ctrl+G', click: () => sendWa('wa:send-nudge') },
-        { label: 'Send Wink', submenu: winkItems(false) },
-        { label: 'My Font', submenu: fontItems(false) }
+        { label: tr('Buscar usuarios', 'Find/Add Users'), accelerator: 'Ctrl+F', click: () => sendWa('wa:focus-search') },
+        { label: tr('Enviar zumbido', 'Send Nudge!'), accelerator: 'Ctrl+G', click: () => sendWa('wa:send-nudge') },
+        { label: tr('Enviar guiño', 'Send Wink'), submenu: winkItems() },
+        { label: tr('Mi fuente', 'My Font'), submenu: fontItems() }
       ]
     case 'skin':
       return skinItems()
@@ -554,8 +569,8 @@ function buildMenu(id: MenuId): MenuItemConstructorOptions[] {
 /** ICQ's status menu, shown from the status button and the tray. */
 function icqStatusItems(): MenuItemConstructorOptions[] {
   const s = settings()
-  return (Object.keys(ICQ_STATUS_LABEL) as IcqStatus[]).map((status) => ({
-    label: ICQ_STATUS_LABEL[status],
+  return ICQ_STATUSES.map((status) => ({
+    label: icqStatusLabel(status, s.lang),
     type: 'radio',
     checked: s.icqStatus === status,
     click: () => updateSettings({ icqStatus: status })
@@ -621,14 +636,15 @@ function refreshTray(): void {
   const s = settings()
   tray.setToolTip(s.skin === 'icq' ? `ICQ# ${s.uin} - ${s.nick}` : s.skin === 'msn' ? `MSN Messenger - ${s.nick}` : 'WhatsApp')
   if (trayImage) tray.setImage(trayImage)
+  const tr = translator(s.lang)
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: 'Abrir', click: () => (win?.show(), win?.focus()) },
-      { label: 'Enviar un zumbido', click: () => sendWa('wa:send-nudge') },
-      { label: 'Estado', submenu: s.skin === 'icq' ? icqStatusItems() : buildMenu('status') },
+      { label: tr('Abrir', 'Open'), click: () => (win?.show(), win?.focus()) },
+      { label: tr('Enviar un zumbido', 'Send a nudge'), click: () => sendWa('wa:send-nudge') },
+      { label: tr('Estado', 'Status'), submenu: s.skin === 'icq' ? icqStatusItems() : buildMenu('status') },
       { label: 'Skin', submenu: skinItems() },
       { type: 'separator' },
-      { label: 'Salir', click: quit }
+      { label: tr('Salir', 'Exit'), click: quit }
     ])
   )
 }
@@ -750,9 +766,9 @@ function registerShellEvents(): void {
     return null
   })
   ipcMain.handle('shell:pick-sound', (_event, sound: SoundId) =>
-    SOUND_IDS.includes(sound) ? pickInto('Elige un sonido', AUDIO_TYPES, join(soundsDir(), 'custom'), sound, 5) : false
+    SOUND_IDS.includes(sound) ? pickInto(translator(settings().lang)('Elige un sonido', 'Choose a sound'), AUDIO_TYPES, join(soundsDir(), 'custom'), sound, 5) : false
   )
-  ipcMain.handle('shell:pick-background', () => pickInto('Elige una imagen de fondo', IMAGE_TYPES, backgroundsDir(), 'chat', 8))
+  ipcMain.handle('shell:pick-background', () => pickInto(translator(settings().lang)('Elige una imagen de fondo', 'Choose a background picture'), IMAGE_TYPES, backgroundsDir(), 'chat', 8))
   ipcMain.handle('shell:picks-commit', () => commitPicks())
   ipcMain.on('shell:picks-discard', discardPicks)
   ipcMain.on('shell:open-sounds', openSounds)
@@ -779,7 +795,7 @@ async function pickInto(title: string, types: Record<string, string>, dir: strin
   const ext = extname(source).slice(1).toLowerCase()
   if (!Object.hasOwn(types, ext)) return false
   if (statSync(source).size > maxMb * 1024 * 1024) {
-    dialog.showErrorBox(title, `El archivo pesa más de ${maxMb} MB.`)
+    dialog.showErrorBox(title, translator(settings().lang)(`El archivo pesa más de ${maxMb} MB.`, `The file is larger than ${maxMb} MB.`))
     return false
   }
   // The pick waits in a "pending" folder until the dialog's Aceptar (commitPicks):
@@ -795,7 +811,7 @@ async function pickInto(title: string, types: Record<string, string>, dir: strin
     renameSync(`${target}.part`, target)
     return true
   } catch {
-    dialog.showErrorBox(title, 'No se pudo copiar el archivo.')
+    dialog.showErrorBox(title, translator(settings().lang)('No se pudo copiar el archivo.', 'The file could not be copied.'))
     return false
   }
 }

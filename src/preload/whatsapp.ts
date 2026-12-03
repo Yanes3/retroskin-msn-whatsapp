@@ -16,6 +16,8 @@ let settings: Settings | undefined
 let state: WaState | undefined
 const html = (): HTMLElement => document.documentElement
 const skin = (): SkinId => settings?.skin ?? 'off'
+/** The app speaks WhatsApp's language (see reportLang): Spanish text first, then English. */
+const tr = (es: string, en: string): string => (settings?.lang === 'es' ? es : en)
 
 const NUDGE_COOLDOWN_MS = 10_000
 
@@ -61,10 +63,10 @@ contextBridge.executeInMainWorld({
 })
 
 ipcRenderer.on('wa:settings', (_event, next: Settings) => {
-  const skinChanged = next.skin !== settings?.skin
+  const rebuild = next.skin !== settings?.skin || next.lang !== settings?.lang
   settings = next
   applySkin()
-  if (skinChanged) buildOverlay()
+  if (rebuild) buildOverlay()
   syncSidebar()
   tick()
 })
@@ -81,6 +83,9 @@ function applySkin(): void {
     if (value) root.dataset.skin = value
     else delete root.dataset.skin
   }
+  // The skin's CSS words ("dice:", "Para:") follow the language too.
+  const lang = settings?.lang ?? 'en'
+  if (root.dataset.wmLang !== lang) root.dataset.wmLang = lang
   const dark = (value === 'msn' && settings?.msnDark) || (value === 'icq' && settings?.icqDark) ? '1' : undefined
   if (root.dataset.wmDark !== dark) {
     if (dark) root.dataset.wmDark = dark
@@ -276,35 +281,35 @@ function buildOverlay(): void {
   sidebarFingerprint = ''
   const s = skin()
   if (s === 'off') {
-    overlay.innerHTML = `<div id="wm-bar" class="wm-off"><button id="wm-nudge" title="Enviar un zumbido (Ctrl+G)">${nudgeIcon(16)}</button></div>`
+    overlay.innerHTML = `<div id="wm-bar" class="wm-off"><button id="wm-nudge" title="${tr('Enviar un zumbido', 'Send a nudge')} (Ctrl+G)">${nudgeIcon(16)}</button></div>`
   } else if (s === 'msn') {
     overlay.innerHTML = `
       <div id="wm-login"><span class="wm-logo">${msnLogo(48)}</span>
-        <div><b>Iniciar sesión</b><span>Escanea el código con WhatsApp en tu teléfono para iniciar sesión en Messenger.</span></div></div>
+        <div><b>${tr('Iniciar sesión', 'Sign in')}</b><span>${tr('Escanea el código con WhatsApp en tu teléfono para iniciar sesión en Messenger.', 'Scan the code with WhatsApp on your phone to sign in to Messenger.')}</span></div></div>
       <div id="wm-status"></div>
-      <nav id="wm-convo-tools" aria-label="Herramientas de la conversación">
-        <button data-wm-tool="files" title="Enviar archivos, fotos o documentos">${filesIcon(24)}<span>Enviar archivos</span></button>
-        <button data-wm-tool="voice" title="Llamada de voz">${voiceIcon(24)}<span>Voz</span></button>
-        <button data-wm-tool="webcam" title="Videollamada">${webcamIcon(24)}<span>Cámara web</span></button>
+      <nav id="wm-convo-tools" aria-label="${tr('Herramientas de la conversación', 'Conversation tools')}">
+        <button data-wm-tool="files" title="${tr('Enviar archivos, fotos o documentos', 'Send files, photos or documents')}">${filesIcon(24)}<span>${tr('Enviar archivos', 'Send Files')}</span></button>
+        <button data-wm-tool="voice" title="${tr('Llamada de voz', 'Voice call')}">${voiceIcon(24)}<span>${tr('Voz', 'Voice')}</span></button>
+        <button data-wm-tool="webcam" title="${tr('Videollamada', 'Video call')}">${webcamIcon(24)}<span>${tr('Cámara web', 'Webcam')}</span></button>
       </nav>
       <div id="wm-bar">
-        <button id="wm-font" data-wm-menu="font" title="Cambiar la fuente"><b>A</b> Fuente</button>
-        <button id="wm-emoji" title="Emoticonos">${smileyIcon(16)}<span class="wm-caret">▾</span></button>
-        <button id="wm-nudge" title="Enviar un zumbido (Ctrl+G)">${nudgeIcon(16)} Zumbido</button>
-        <button id="wm-winks" data-wm-menu="winks" title="Enviar un guiño">${winkIcon(16)} Guiños</button>
+        <button id="wm-font" data-wm-menu="font" title="${tr('Cambiar la fuente', 'Change the font')}"><b>A</b> ${tr('Fuente', 'Font')}</button>
+        <button id="wm-emoji" title="${tr('Emoticonos', 'Emoticons')}">${smileyIcon(16)}<span class="wm-caret">▾</span></button>
+        <button id="wm-nudge" title="${tr('Enviar un zumbido', 'Send a nudge')} (Ctrl+G)">${nudgeIcon(16)} ${tr('Zumbido', 'Nudge')}</button>
+        <button id="wm-winks" data-wm-menu="winks" title="${tr('Enviar un guiño', 'Send a wink')}">${winkIcon(16)} ${tr('Guiños', 'Winks')}</button>
       </div>
-      <button id="wm-send" class="wm-msn-send" title="Enviar (Enter)">Enviar</button>
+      <button id="wm-send" class="wm-msn-send" title="${tr('Enviar', 'Send')} (Enter)">${tr('Enviar', 'Send')}</button>
       <img id="wm-pic-contact" alt="" /><img id="wm-pic-own" alt="" />`
   } else {
     overlay.innerHTML = `
       <div id="wm-login"><span class="wm-logo">${icqFlower('logo', 44)}</span>
-        <div><b>ICQ Login</b><span>Scan the code with WhatsApp on your phone to link WhatsApp. Your ICQ details stay local.</span></div></div>
+        <div><b>${tr('Inicio de sesión de ICQ', 'ICQ Login')}</b><span>${tr('Escanea el código con WhatsApp en tu teléfono para vincular WhatsApp. Tus datos de ICQ se quedan en este equipo.', 'Scan the code with WhatsApp on your phone to link WhatsApp. Your ICQ details stay local.')}</span></div></div>
       <div id="wm-bar">
         <span id="wm-status"></span>
-        <button id="wm-send" title="Send (Enter)">Send</button>
+        <button id="wm-send" title="${tr('Enviar', 'Send')} (Enter)">${tr('Enviar', 'Send')}</button>
       </div>`
   }
-  if (s !== 'off') overlay.insertAdjacentHTML('afterbegin', `<section id="wm-profile"></section><footer id="wm-side-footer"></footer><div id="wm-chat-title"></div>${s === 'msn' ? `<div id="wm-side-title">${msnLogo(14)}<span>Contactos</span></div>` : ''}${s === 'icq' ? `<nav id="wm-side-tools" aria-label="ICQuick">${sidebarTools()}</nav>` : ''}`)
+  if (s !== 'off') overlay.insertAdjacentHTML('afterbegin', `<section id="wm-profile"></section><footer id="wm-side-footer"></footer><div id="wm-chat-title"></div>${s === 'msn' ? `<div id="wm-side-title">${msnLogo(14)}<span>${tr('Contactos', 'Contacts')}</span></div>` : ''}${s === 'icq' && settings ? `<nav id="wm-side-tools" aria-label="ICQuick">${sidebarTools(settings)}</nav>` : ''}`)
   overlayHost().appendChild(overlay)
   bindSidebar()
   syncSidebar()
@@ -482,7 +487,7 @@ function placeOverlay(): void {
     if (skin() !== 'off') liftFooterPanels(footer, f.top)
     const title = part('wm-chat-title')
     const name = headerInfo().name
-    const caption = skin() === 'icq' ? `Message Session - ${name}` : `${name} - Conversación`
+    const caption = skin() === 'icq' ? `${tr('Sesión de mensajes', 'Message Session')} - ${name}` : `${name} - ${tr('Conversación', 'Conversation')}`
     if (title && title.textContent !== caption) title.textContent = caption
   }
   for (const [name, value] of Object.entries(vars)) {
@@ -609,7 +614,7 @@ function markMessages(chatName: string): void {
       dir = parsed && label === parsed[3].trim() ? 'in' : 'out'
     }
     const out = dir === 'out'
-    const sender = out ? settings?.nick || 'Yo' : parsed?.[3]?.trim() || (tail ? chatName : previous) || chatName
+    const sender = out ? settings?.nick || tr('Yo', 'Me') : parsed?.[3]?.trim() || (tail ? chatName : previous) || chatName
     const time = parsed?.[1]?.trim() || metaTime(row.querySelector(SEL.messageMeta))
 
     setData(wrapper, 'wmMsg', dir)
@@ -641,7 +646,7 @@ function markMessages(chatName: string): void {
       setTimeout(() => {
         const fromList = listSummary(chatName).replace(new RegExp(`^${escapeRe(sender)}:\\s*`), '')
         const own = summarize(bubble, raw)
-        const preview = own === NEW_MESSAGE && fromList ? fromList : own
+        const preview = own === newMessage() && fromList ? fromList : own
         ipcRenderer.send('wa:incoming', { name: sender, chat: chatName, preview, openChat: true, picture })
       }, 400)
     }
@@ -651,9 +656,9 @@ function markMessages(chatName: string): void {
 function statusLine(name: string, subtitle: string): string {
   if (Date.now() < noticeUntil) return noticeText
   const s = skin()
-  if (TYPING_RE.test(subtitle)) return s === 'icq' ? `${name} is typing...` : `${name} está escribiendo un mensaje...`
+  if (TYPING_RE.test(subtitle)) return s === 'icq' ? tr(`${name} está escribiendo...`, `${name} is typing...`) : tr(`${name} está escribiendo un mensaje...`, `${name} is typing a message...`)
   if (s === 'icq') return ''
-  if (lastIncoming) return `Último mensaje recibido el ${lastIncoming.date} a las ${lastIncoming.time}.`
+  if (lastIncoming) return tr(`Último mensaje recibido el ${lastIncoming.date} a las ${lastIncoming.time}.`, `Last message received on ${lastIncoming.date} at ${lastIncoming.time}.`)
   return ''
 }
 
@@ -810,8 +815,8 @@ function filesMenu(anchor: HTMLElement): void {
   localActions.set(-2, () => void chooseFiles('media'))
   showMenu(
     [
-      { id: -1, label: 'Enviar un archivo…', kind: 'normal', checked: false, enabled: true },
-      { id: -2, label: 'Enviar fotos o videos…', kind: 'normal', checked: false, enabled: true }
+      { id: -1, label: tr('Enviar un archivo…', 'Send a file…'), kind: 'normal', checked: false, enabled: true },
+      { id: -2, label: tr('Enviar fotos o videos…', 'Send photos or videos…'), kind: 'normal', checked: false, enabled: true }
     ],
     r.left,
     r.bottom
@@ -869,7 +874,7 @@ async function closeAttachMenu(): Promise<void> {
 
 async function chooseFiles(kind: 'document' | 'media'): Promise<void> {
   const attach = attachButton()
-  if (!attach) return notice('Abre una conversación para enviar archivos.')
+  if (!attach) return notice(tr('Abre una conversación para enviar archivos.', 'Open a conversation to send files.'))
   // WhatsApp's menu is opened out of sight. It is not closed before the chooser returns:
   // the file field lives inside it.
   html().dataset.wmAttaching = '1'
@@ -887,12 +892,12 @@ async function chooseFiles(kind: 'document' | 'media'): Promise<void> {
   }
   // Neither the field nor the item turned up: WhatsApp's own menu stays on screen.
   delete html().dataset.wmAttaching
-  notice('Elige el tipo de archivo en el menú de WhatsApp.')
+  notice(tr('Elige el tipo de archivo en el menú de WhatsApp.', 'Choose the kind of file in WhatsApp’s menu.'))
 }
 
 function runTool(tool: string, button?: HTMLElement): void {
   if (tool === 'files') {
-    if (!attachButton()) return notice('Abre una conversación para enviar archivos.')
+    if (!attachButton()) return notice(tr('Abre una conversación para enviar archivos.', 'Open a conversation to send files.'))
     return filesMenu(button ?? part('wm-convo-tools') ?? document.body)
   }
   if (tool === 'voice' || tool === 'webcam') {
@@ -902,9 +907,13 @@ function runTool(tool: string, button?: HTMLElement): void {
       ? headerButton('voice')
       : headerButton('video') ?? document.querySelector<HTMLElement>(`${SEL.header} [data-wm-header-btn="call"]`)
     if (button) return press(button)
-    return notice(tool === 'voice' ? 'WhatsApp no permite llamar desde esta conversación.' : 'WhatsApp no permite videollamadas desde esta conversación.')
+    return notice(
+      tool === 'voice'
+        ? tr('WhatsApp no permite llamar desde esta conversación.', 'WhatsApp can’t call from this conversation.')
+        : tr('WhatsApp no permite videollamadas desde esta conversación.', 'WhatsApp can’t make video calls from this conversation.')
+    )
   }
-  notice('Esta función de Messenger no existe en WhatsApp.')
+  notice(tr('Esta función de Messenger no existe en WhatsApp.', 'This Messenger feature doesn’t exist in WhatsApp.'))
 }
 
 /** Tag the header's call buttons: the toolbar uses them, the skin hides the originals. */
@@ -1014,18 +1023,19 @@ function watchChatList(): void {
  * ("🎤 Mensaje de voz", "✨ Sticker", "📷 Foto" + caption). WhatsApp marks each kind with
  * an icon (data-icon or an svg title); the delivery ticks and clocks are not kinds.
  */
-const NEW_MESSAGE = 'Nuevo mensaje'
-const MEDIA: [RegExp, string][] = [
-  [/call/i, '📞 Llamada'],
-  [/ptt|audio|mic/i, '🎤 Mensaje de voz'],
-  [/sticker/i, '✨ Sticker'],
-  [/gif/i, '🎞️ GIF'],
-  [/video/i, '🎬 Video'],
-  [/image|camera|photo/i, '📷 Foto'],
-  [/document|\bdoc|file/i, '📄 Documento'],
-  [/location/i, '📍 Ubicación'],
-  [/vcard|contact/i, '👤 Contacto'],
-  [/poll/i, '📊 Encuesta']
+const newMessage = (): string => tr('Nuevo mensaje', 'New message')
+/** [icon name, Spanish, English]; the first three keep the caption that comes with them. */
+const MEDIA: [RegExp, string, string][] = [
+  [/call/i, '📞 Llamada', '📞 Call'],
+  [/ptt|audio|mic/i, '🎤 Mensaje de voz', '🎤 Voice message'],
+  [/sticker/i, '✨ Sticker', '✨ Sticker'],
+  [/gif/i, '🎞️ GIF', '🎞️ GIF'],
+  [/video/i, '🎬 Video', '🎬 Video'],
+  [/image|camera|photo/i, '📷 Foto', '📷 Photo'],
+  [/document|\bdoc|file/i, '📄 Documento', '📄 Document'],
+  [/location/i, '📍 Ubicación', '📍 Location'],
+  [/vcard|contact/i, '👤 Contacto', '👤 Contact'],
+  [/poll/i, '📊 Encuesta', '📊 Poll']
 ]
 const KEEPS_CAPTION = new Set(['📷 Foto', '🎬 Video', '📄 Documento'])
 const NOT_A_KIND_WORDS = /check|ack|time|clock|muted|chevron|down|tail|forward|unread|star|pinned|reply|context|menu/gi
@@ -1041,13 +1051,14 @@ function summarize(el: Element | null | undefined, raw: string): string {
         .map((m) => m.replace(NOT_A_KIND_WORDS, ''))
         .filter((m) => /[a-z]/i.test(m))
     : []
-  const media = MEDIA.find(([re]) => marks.some((m) => re.test(m)))?.[1]
+  const kind = MEDIA.find(([re]) => marks.some((m) => re.test(m)))
   const text = raw.replace(/\s+/g, ' ').trim()
-  if (!media) return text.slice(0, 120) || NEW_MESSAGE
+  if (!kind) return text.slice(0, 120) || newMessage()
+  const media = tr(kind[1], kind[2])
   // Groups put the author first ("Ana: …"); a voice note's preview is just its length.
   const author = /^([^:\d][^:]{0,39}):\s*/.exec(text)?.[0] ?? ''
   const rest = text.slice(author.length).replace(/^\d{1,2}:\d{2}$/, '').trim()
-  const caption = KEEPS_CAPTION.has(media) && rest && !/^(photo|foto|video|vídeo|document|documento|gif|sticker)$/i.test(rest) ? ` ${rest}` : ''
+  const caption = KEEPS_CAPTION.has(kind[1]) && rest && !/^(photo|foto|video|vídeo|document|documento|gif|sticker)$/i.test(rest) ? ` ${rest}` : ''
   return `${author}${media}${caption}`.slice(0, 120)
 }
 
@@ -1093,12 +1104,11 @@ let lastWink = 0
 async function sendWink(id: string): Promise<void> {
   const wink = WINKS.find((w) => w.id === id)
   if (!wink) return
-  const english = skin() === 'icq'
   const box = composer()
-  if (!box) return notice(english ? 'Open a conversation to send a wink.' : 'Abre una conversación para enviar un guiño.')
+  if (!box) return notice(tr('Abre una conversación para enviar un guiño.', 'Open a conversation to send a wink.'))
   if (Date.now() - lastWink < 2000) return
   if ((box.textContent ?? '').trim() || box.querySelector('img')) {
-    return notice(english ? 'Send or clear what you are typing first.' : 'Envía o borra lo que estás escribiendo antes del guiño.')
+    return notice(tr('Envía o borra lo que estás escribiendo antes del guiño.', 'Send or clear what you are typing first.'))
   }
   lastWink = Date.now()
   box.focus()
@@ -1131,17 +1141,17 @@ function pressSend(): void {
 
 async function sendNudge(): Promise<void> {
   const box = composer()
-  if (!box) return notice('Abre una conversación para enviar un zumbido.')
+  if (!box) return notice(tr('Abre una conversación para enviar un zumbido.', 'Open a conversation to send a nudge.'))
   if (Date.now() - lastNudge < NUDGE_COOLDOWN_MS) {
-    return notice(skin() === 'icq' ? 'Espera un poco antes de otro zumbido.' : 'No puedes enviar zumbidos con tanta frecuencia.')
+    return notice(tr('No puedes enviar zumbidos con tanta frecuencia.', 'You cannot send nudges so often.'))
   }
-  if ((box.textContent ?? '').trim()) return notice('Envía o borra lo que estás escribiendo antes del zumbido.')
+  if ((box.textContent ?? '').trim()) return notice(tr('Envía o borra lo que estás escribiendo antes del zumbido.', 'Send or clear what you are typing first.'))
   lastNudge = Date.now()
   box.focus()
   document.execCommand('insertText', false, `*${NUDGE_TEXT}*`)
   await wait(150)
   pressSend()
-  notice(skin() === 'icq' ? 'Zumbido enviado.' : 'Enviaste un zumbido.')
+  notice(tr('Enviaste un zumbido.', 'You have sent a nudge.'))
   ipcRenderer.send('wa:nudge-sent')
 }
 
@@ -1151,7 +1161,7 @@ function focusSearch(): void {
     placeOverlay()
   }
   const box = first<HTMLElement>(SEL.searchBox)
-  if (!box) return notice('No encontré el buscador de WhatsApp.')
+  if (!box) return notice(tr('No encontré el buscador de WhatsApp.', 'WhatsApp’s search box was not found.'))
   box.scrollIntoView({ block: 'nearest' })
   press(box)
   box.focus()
@@ -1365,8 +1375,8 @@ function diagnose(): void {
     const r = el.getBoundingClientRect()
     return `${describe(el)} [${[r.left, r.top, r.width, r.height].map(Math.round).join(',')}] display=${getComputedStyle(el).display}`
   }) : []
-  ipcRenderer.send('wa:diag', { at: new Date().toISOString(), state, skin: skin(), buttons, fields, footerButtons, fileInputs, layers, rowIcons, scrollDown, scroll, mainButtons, messageBoxes, footerBoxes, layout, overlayParts, thinLines, width: window.innerWidth, height: window.innerHeight, narrow: html().dataset.wmNarrow })
-  notice('Diagnóstico guardado.')
+  ipcRenderer.send('wa:diag', { at: new Date().toISOString(), state, skin: skin(), buttons, fields, footerButtons, fileInputs, layers, rowIcons, scrollDown, scroll, mainButtons, messageBoxes, footerBoxes, layout, overlayParts, thinLines, width: window.innerWidth, height: window.innerHeight, narrow: html().dataset.wmNarrow, lang: html().getAttribute('lang'), browserLang: navigator.language })
+  notice(tr('Diagnóstico guardado.', 'Diagnostics saved.'))
 }
 window.addEventListener(
   'keydown',
@@ -1406,6 +1416,18 @@ function detectState(): WaState {
   return 'loading'
 }
 
+/*
+ * WhatsApp's language, as its page declares it (<html lang>), or the browser's until it
+ * does. The main process keeps it in the settings and the whole app follows it.
+ */
+let reportedLang = ''
+function reportLang(): void {
+  const code = html().getAttribute('lang') || navigator.language
+  if (code === reportedLang) return
+  reportedLang = code
+  ipcRenderer.send('wa:lang', code)
+}
+
 function tick(): void {
   if (!document.body) return
   applySkin()
@@ -1419,6 +1441,7 @@ function tick(): void {
     ipcRenderer.send('wa:state', next)
     if (next !== 'ready') listSeeded = false
   }
+  if (state !== 'loading') reportLang()
   if (state === 'login') markLogin()
   if (state === 'ready') {
     syncSidebar()

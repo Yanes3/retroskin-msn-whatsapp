@@ -65,6 +65,8 @@ function load(): Stored {
     soundVolume: 80,
     chatBackground: 'none',
     chatBackgroundStamp: 0,
+    // English until the WhatsApp view says which language WhatsApp is in.
+    lang: 'en',
     ...stored,
     soundChoice: { message: 'skin', nudge: 'skin', online: 'skin', ...stored.soundChoice }
   }
@@ -108,16 +110,17 @@ export function ensureSoundsDir(): string {
     writeFileSync(
       readme,
       [
+        'Put your own sounds here and the app plays them instead of the ones it comes with.',
         'Pon aquí tus propios sonidos y la app los usa en lugar de los originales que trae.',
         '',
-        'msn/message.wav  -> mensaje nuevo',
-        'msn/nudge.wav    -> zumbido',
-        'msn/online.wav   -> contacto en línea',
-        'icq/message.wav  -> mensaje nuevo ("Uh-oh!")',
-        'icq/nudge.wav    -> zumbido',
-        'icq/online.wav   -> contacto en línea',
+        'msn/message.wav  -> new message / mensaje nuevo',
+        'msn/nudge.wav    -> nudge / zumbido',
+        'msn/online.wav   -> contact online / contacto en línea',
+        'icq/message.wav  -> new message / mensaje nuevo ("Uh-oh!")',
+        'icq/nudge.wav    -> nudge / zumbido',
+        'icq/online.wav   -> contact online / contacto en línea',
         '',
-        'También sirven .mp3 u .ogg con el mismo nombre.'
+        '.mp3 or .ogg files with the same name work too. / También sirven .mp3 u .ogg con el mismo nombre.'
       ].join(EOL)
     )
   }

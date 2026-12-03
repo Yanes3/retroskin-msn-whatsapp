@@ -1,9 +1,11 @@
 /** The window chrome around WhatsApp for each skin. Plain template strings. */
 import {
   CHAT_FONTS,
-  ICQ_STATUS_LABEL,
-  MSN_STATUS_LABEL,
+  ICQ_STATUSES,
+  MSN_STATUSES,
   SOUND_IDS,
+  icqStatusLabel,
+  msnStatusLabel,
   type ChatFont,
   type OptionsTab,
   type Settings,
@@ -12,6 +14,7 @@ import {
 } from '@shared/types'
 import { BACKGROUND_PATTERNS } from '@shared/backgrounds'
 import { icqFlower, msnBuddy, msnLogo } from '@shared/icons'
+import { translator, type Lang } from '@shared/i18n'
 
 const esc = (text: string): string =>
   text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string)
@@ -23,64 +26,69 @@ const esc = (text: string): string =>
  */
 const tiling = window.messenger?.tiling ?? navigator.userAgent.includes('Linux')
 
-const winButtons = (maximized: boolean): string => `
+const winButtons = (maximized: boolean, lang: Lang): string => {
+  const tr = translator(lang)
+  return `
   <div class="tbtns">${
     tiling
       ? ''
       : `
-    <button data-win="minimize" title="Minimizar"><i class="g-min"></i></button>
-    <button data-win="maximize" title="${maximized ? 'Restaurar' : 'Maximizar'}"><i class="${maximized ? 'g-restore' : 'g-max'}"></i></button>`
+    <button data-win="minimize" title="${tr('Minimizar', 'Minimize')}"><i class="g-min"></i></button>
+    <button data-win="maximize" title="${maximized ? tr('Restaurar', 'Restore') : tr('Maximizar', 'Maximize')}"><i class="${maximized ? 'g-restore' : 'g-max'}"></i></button>`
   }
-    <button data-win="close" class="close" title="Cerrar"><i class="g-close"></i></button>
+    <button data-win="close" class="close" title="${tr('Cerrar', 'Close')}"><i class="g-close"></i></button>
   </div>`
+}
 
 /* ------------------------------------------------------------------ MSN 7.5 */
 
 export function msnChrome(s: Settings, maximized: boolean): string {
+  const tr = translator(s.lang)
   return `
   <div class="window">
     <div class="titlebar">
       <span class="ticon">${msnBuddy(s.msnStatus, 16)}</span>
       <span class="ttext">MSN Messenger</span>
-      ${winButtons(maximized)}
+      ${winButtons(maximized, s.lang)}
     </div>
     <nav class="menubar">
-      <button data-menu="file">Archivo</button>
-      <button data-menu="contacts">Contactos</button>
-      <button data-menu="actions">Acciones</button>
-      <button data-menu="tools">Herramientas</button>
-      <button data-menu="help">Ayuda</button>
+      <button data-menu="file">${tr('Archivo', 'File')}</button>
+      <button data-menu="contacts">${tr('Contactos', 'Contacts')}</button>
+      <button data-menu="actions">${tr('Acciones', 'Actions')}</button>
+      <button data-menu="tools">${tr('Herramientas', 'Tools')}</button>
+      <button data-menu="help">${tr('Ayuda', 'Help')}</button>
     </nav>
-    <main id="content"><div class="loading"><div class="spin">${msnLogo(72)}</div><p>Iniciando sesión...</p></div></main>
+    <main id="content"><div class="loading"><div class="spin">${msnLogo(72)}</div><p>${tr('Iniciando sesión...', 'Signing in...')}</p></div></main>
   </div>`
 }
 
 /* ----------------------------------------------------------------- ICQ 2000b */
 
 export function icqChrome(s: Settings, maximized: boolean): string {
+  const tr = translator(s.lang)
   return `
   <div class="window">
     <div class="titlebar">
       <span class="ticon">${icqFlower(s.icqStatus, 16)}</span>
       <span class="ttext">${esc(s.nick)}</span>
-      ${winButtons(maximized)}
+      ${winButtons(maximized, s.lang)}
     </div>
-    <nav class="icq-menubar"><button class="btn98" data-menu="icq-main">Main</button><button class="btn98" data-menu="icq-services">Services</button><button class="btn98" data-menu="skin">Skin ▾</button></nav>
-    <main id="content"><div class="loading"><div class="blink">${icqFlower('logo',64)}</div><p>Connecting...</p></div></main>
+    <nav class="icq-menubar"><button class="btn98" data-menu="icq-main">${tr('Principal', 'Main')}</button><button class="btn98" data-menu="icq-services">${tr('Servicios', 'Services')}</button><button class="btn98" data-menu="skin">Skin ▾</button></nav>
+    <main id="content"><div class="loading"><div class="blink">${icqFlower('logo',64)}</div><p>${tr('Conectando...', 'Connecting...')}</p></div></main>
   </div>`
 }
 
 /* ------------------------------------------------------- WhatsApp original */
 
-export function offChrome(_s: Settings, maximized: boolean): string {
+export function offChrome(s: Settings, maximized: boolean): string {
   return `
   <div class="window">
     <div class="titlebar">
       <span class="ttext">WhatsApp</span>
       <button class="skinbtn" data-menu="skin">Skin ▾</button>
-      ${winButtons(maximized)}
+      ${winButtons(maximized, s.lang)}
     </div>
-    <main id="content"><div class="loading"><p>Cargando WhatsApp…</p></div></main>
+    <main id="content"><div class="loading"><p>${translator(s.lang)('Cargando WhatsApp…', 'Loading WhatsApp…')}</p></div></main>
   </div>`
 }
 
@@ -88,7 +96,7 @@ export function offChrome(_s: Settings, maximized: boolean): string {
 
 const SOUND_LABEL: Record<SoundId, [string, string]> = {
   message: ['Mensaje nuevo', 'Incoming message'],
-  nudge: ['Zumbido', 'Zumbido'],
+  nudge: ['Zumbido', 'Nudge'],
   online: ['Contacto en línea', 'Contact online']
 }
 const SOURCE_LABEL: Record<SoundSource, [string, string]> = {
@@ -115,16 +123,16 @@ const option = (value: string, label: string, selected: boolean): string =>
 /** Opciones, as in Messenger 7.5: categories on the left, one page each. Everything is local. */
 export function optionsDialog(s: Settings, tab: OptionsTab = 'personal'): string {
   const icq = s.skin === 'icq'
-  const t = (pair: [string, string]): string => (icq ? pair[1] : pair[0])
-  const tr = (es: string, en: string): string => (icq ? en : es)
+  const tr = translator(s.lang)
+  const t = (pair: [string, string]): string => tr(pair[0], pair[1])
 
   const status = icq
-    ? Object.entries(ICQ_STATUS_LABEL).map(([k, v]) => option(k, v, s.icqStatus === k)).join('')
-    : Object.entries(MSN_STATUS_LABEL).map(([k, v]) => option(k, v, s.msnStatus === k)).join('')
+    ? ICQ_STATUSES.map((k) => option(k, icqStatusLabel(k, s.lang), s.icqStatus === k)).join('')
+    : MSN_STATUSES.map((k) => option(k, msnStatusLabel(k, s.lang), s.msnStatus === k)).join('')
   const personal = `
     <label>${tr('Nombre para mostrar', 'Nickname')}<input name="nick" value="${esc(s.nick)}" maxlength="80" /></label>
     ${icq ? `<label>ICQ#<input name="uin" value="${esc(s.uin)}" maxlength="12" inputmode="numeric" /></label>`
-      : `<label>Mensaje personal<input name="personalMessage" value="${esc(s.personalMessage)}" maxlength="120" /></label>`}
+      : `<label>${tr('Mensaje personal', 'Personal message')}<input name="personalMessage" value="${esc(s.personalMessage)}" maxlength="120" /></label>`}
     <label>${tr('Estado', 'Status')}<select name="status">${status}</select></label>
     <p class="hint">${tr('Solo se muestra en esta ventana: nada de esto cambia tu WhatsApp.', 'Only shown here. Nothing is sent to WhatsApp.')}</p>`
 
@@ -146,7 +154,7 @@ export function optionsDialog(s: Settings, tab: OptionsTab = 'personal'): string
 
   const alerts = `
     ${check('toasts', tr('Mostrar avisos emergentes al recibir mensajes', 'Show pop-up alerts for new messages'), s.toasts)}
-    ${check('shake', tr('Sacudir la ventana con los zumbidos', 'Shake the window on Zumbido'), s.shake)}`
+    ${check('shake', tr('Sacudir la ventana con los zumbidos', 'Shake the window on nudges'), s.shake)}`
 
   const fonts = (Object.keys(CHAT_FONTS) as ChatFont[]).map((k) => option(k, t([CHAT_FONTS[k].label, CHAT_FONTS[k].labelEn]), s.chatFont === k)).join('')
   const swatch = (value: string, label: string, style: string): string =>
@@ -166,7 +174,9 @@ export function optionsDialog(s: Settings, tab: OptionsTab = 'personal'): string
     </fieldset>`
 
   const general = `
-    <label>Skin<select name="skin">${option('msn', 'MSN Messenger 7.5', s.skin === 'msn')}${option('icq', 'ICQ 2000b', s.skin === 'icq')}${option('off', 'WhatsApp original', s.skin === 'off')}</select></label>
+    <label>Skin<select name="skin">${option('msn', 'MSN Messenger 7.5', s.skin === 'msn')}${option('icq', 'ICQ 2000b', s.skin === 'icq')}${option('off', tr('WhatsApp original', 'Original WhatsApp'), s.skin === 'off')}</select></label>
+    <p class="hint">${tr('El idioma de la app sigue al de WhatsApp: si cambias el idioma en los ajustes de WhatsApp, la app cambia con él.',
+      'The app’s language follows WhatsApp’s: change the language in WhatsApp’s settings and the app changes with it.')}</p>
     ${check('msnDark', tr('MSN en modo oscuro', 'Dark MSN'), s.msnDark)}
     ${check('icqDark', tr('ICQ en modo oscuro', 'Dark ICQ'), s.icqDark)}
     ${check('alwaysOnTop', tr('Siempre visible', 'Always on top'), s.alwaysOnTop)}
@@ -175,7 +185,7 @@ export function optionsDialog(s: Settings, tab: OptionsTab = 'personal'): string
   const pages: Record<OptionsTab, string> = { personal, sounds, alerts, chats, general }
   return `
   <form class="dialog options" method="dialog">
-    <div class="titlebar"><span class="ttext">${icq ? 'Preferences' : 'Opciones'}</span>
+    <div class="titlebar"><span class="ttext">${icq ? tr('Preferencias', 'Preferences') : tr('Opciones', 'Options')}</span>
       <div class="tbtns"><button type="button" data-close class="close"><i class="g-close"></i></button></div></div>
     <div class="options-body">
       <nav class="options-tabs" role="tablist">${OPTIONS_TABS.map((id) =>
@@ -190,18 +200,24 @@ export function optionsDialog(s: Settings, tab: OptionsTab = 'personal'): string
 
 export function aboutDialog(s: Settings): string {
   const icq = s.skin === 'icq'
+  const tr = translator(s.lang)
   return `
   <div class="dialog about">
-    <div class="titlebar"><span class="ttext">${icq ? 'About ICQ' : 'Acerca de Messenger'}</span>
+    <div class="titlebar"><span class="ttext">${icq ? tr('Acerca de ICQ', 'About ICQ') : tr('Acerca de Messenger', 'About Messenger')}</span>
       <div class="tbtns"><button type="button" data-close class="close"><i class="g-close"></i></button></div></div>
     <div class="dialog-body">
       <div class="about-logo">${icq ? icqFlower('logo', 64) : msnLogo(64)}</div>
-      <h2>Retro Messenger para WhatsApp</h2>
-      <p>${icq ? 'ICQ 2000b-style' : 'Estilo MSN Messenger 7.5'} sobre WhatsApp Web.</p>
-      <p class="hint">Proyecto de fan, gratis y de código abierto. Todo es estético: WhatsApp funciona igual que siempre.
+      <h2>${tr('Retro Messenger para WhatsApp', 'Retro Messenger for WhatsApp')}</h2>
+      <p>${icq ? tr('Estilo ICQ 2000b', 'ICQ 2000b style') : tr('Estilo MSN Messenger 7.5', 'MSN Messenger 7.5 style')} ${tr('sobre WhatsApp Web.', 'on top of WhatsApp Web.')}</p>
+      <p class="hint">${tr(
+        `Proyecto de fan, gratis y de código abierto. Todo es estético: WhatsApp funciona igual que siempre.
       No está afiliado a WhatsApp, Meta, Microsoft ni ICQ. Los íconos están dibujados a mano; los sonidos son los
-      originales de MSN e ICQ, de sus dueños, incluidos solo por nostalgia. La letra es la Tahoma libre de Wine (LGPL).</p>
-      <div class="actions"><button type="button" data-close class="btn">${icq ? 'OK' : 'Aceptar'}</button></div>
+      originales de MSN e ICQ, de sus dueños, incluidos solo por nostalgia. La letra es la Tahoma libre de Wine (LGPL).`,
+        `A free, open-source fan project. It is all looks: WhatsApp works just as it always does.
+      It is not affiliated with WhatsApp, Meta, Microsoft or ICQ. The icons are hand-drawn; the sounds are the
+      original MSN and ICQ ones, owned by their makers and included only for nostalgia. The font is Wine's free Tahoma (LGPL).`
+      )}</p>
+      <div class="actions"><button type="button" data-close class="btn">${tr('Aceptar', 'OK')}</button></div>
     </div>
   </div>`
 }

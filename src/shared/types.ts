@@ -1,3 +1,5 @@
+import type { Lang } from './i18n'
+
 export type SkinId = 'msn' | 'icq' | 'off'
 
 export type MsnStatus = 'online' | 'busy' | 'brb' | 'away' | 'phone' | 'lunch' | 'offline'
@@ -53,6 +55,8 @@ export interface Settings {
   chatBackground: ChatBackground
   /** Changes whenever a new picture is chosen, so the view reloads it. */
   chatBackgroundStamp: number
+  /** WhatsApp's language, as last seen by the WhatsApp view: the app follows it. */
+  lang: Lang
 }
 
 /** What the WhatsApp page looks like right now. */
@@ -80,6 +84,7 @@ export interface SkinMenuItem {
 
 export interface ToastData {
   skin: SkinId
+  lang: Lang
   kind: 'message' | 'online' | 'nudge'
   name: string
   text: string
@@ -119,24 +124,30 @@ export interface ShellApi {
   onWaSnapshot(cb: (snapshot: { url: string; rect: Rect }) => void): void
 }
 
-export const MSN_STATUS_LABEL: Record<MsnStatus, string> = {
-  online: 'Conectado',
-  busy: 'Ocupado',
-  brb: 'Vuelvo enseguida',
-  away: 'Ausente',
-  phone: 'Al teléfono',
-  lunch: 'Salí a comer',
-  offline: 'Desconectado'
+const MSN_STATUS: Record<MsnStatus, [string, string]> = {
+  online: ['Conectado', 'Online'],
+  busy: ['Ocupado', 'Busy'],
+  brb: ['Vuelvo enseguida', 'Be Right Back'],
+  away: ['Ausente', 'Away'],
+  phone: ['Al teléfono', 'On The Phone'],
+  lunch: ['Salí a comer', 'Out To Lunch'],
+  offline: ['Desconectado', 'Appear Offline']
 }
 
-export const ICQ_STATUS_LABEL: Record<IcqStatus, string> = {
-  online: 'Online',
-  ffc: 'Free For Chat',
-  away: 'Away',
-  na: 'N/A (Extended Away)',
-  occupied: 'Occupied (Urgent Msgs)',
-  dnd: 'DND (Do not Disturb)',
-  invisible: 'Privacy (Invisible)'
+const ICQ_STATUS: Record<IcqStatus, [string, string]> = {
+  online: ['Conectado', 'Online'],
+  ffc: ['Libre para conversar', 'Free For Chat'],
+  away: ['Ausente', 'Away'],
+  na: ['No disponible (ausencia larga)', 'N/A (Extended Away)'],
+  occupied: ['Ocupado (mensajes urgentes)', 'Occupied (Urgent Msgs)'],
+  dnd: ['No molestar', 'DND (Do not Disturb)'],
+  invisible: ['Privado (invisible)', 'Privacy (Invisible)']
 }
 
+export const MSN_STATUSES = Object.keys(MSN_STATUS) as MsnStatus[]
+export const ICQ_STATUSES = Object.keys(ICQ_STATUS) as IcqStatus[]
+export const msnStatusLabel = (status: MsnStatus, lang: Lang): string => MSN_STATUS[status][lang === 'es' ? 0 : 1]
+export const icqStatusLabel = (status: IcqStatus, lang: Lang): string => ICQ_STATUS[status][lang === 'es' ? 0 : 1]
+
+/** The text a nudge is sent as. Other copies of the app look for it, so it never changes with the language. */
 export const NUDGE_TEXT = 'ZUMBIDO'

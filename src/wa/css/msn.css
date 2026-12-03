@@ -203,11 +203,14 @@ html[data-skin='msn'] header [data-testid='wa-wordmark'] {
   display: none !important;
 }
 html[data-skin='msn'] header[data-testid='chatlist-header'] h2::before {
-  content: 'Contactos';
+  content: 'Contacts';
   font: bold 11px Tahoma, Verdana, 'DejaVu Sans', sans-serif;
   color: var(--msn-blue);
   padding-left: 20px;
   background: var(--wm-msn-logo) left center / 16px no-repeat;
+}
+html[data-skin='msn'][data-wm-lang='es'] header[data-testid='chatlist-header'] h2::before {
+  content: 'Contactos';
 }
 html[data-skin='msn'] header[data-testid='chatlist-header'] button {
   color: var(--msn-blue) !important;
@@ -316,9 +319,12 @@ html[data-skin='msn'] [data-testid='conversation-header'] > div:first-child > [r
   display: none !important;
 }
 html[data-skin='msn'] [data-testid='conversation-info-header-chat-title']::before {
-  content: 'Para: ';
+  content: 'To: ';
   font-weight: normal;
   color: #555;
+}
+html[data-skin='msn'][data-wm-lang='es'] [data-testid='conversation-info-header-chat-title']::before {
+  content: 'Para: ';
 }
 html[data-skin='msn'] [data-testid='conversation-info-header-chat-title'] {
   font-weight: bold !important;
@@ -371,14 +377,20 @@ html[data-skin='msn'] [data-wm-msg]:hover [data-testid='msg-meta'] {
   opacity: 0.6;
 }
 html[data-skin='msn'] [data-wm-first='1']::before {
-  content: attr(data-wm-sender) ' dice:';
+  content: attr(data-wm-sender) ' says:';
   display: block;
   margin: 10px 0 1px 12px;
   color: #6d6d6d;
   font: 12px Tahoma, Verdana, 'DejaVu Sans', sans-serif;
 }
+html[data-skin='msn'][data-wm-lang='es'] [data-wm-first='1']::before {
+  content: attr(data-wm-sender) ' dice:';
+}
 /* The time it was sent, next to the name: "Lau (14:02) dice:". */
 html[data-skin='msn'] [data-wm-first='1']:not([data-wm-time='']):not(:has([data-testid='author']:not([data-testid='quoted-message'] *)))::before {
+  content: attr(data-wm-sender) ' (' attr(data-wm-time) ') says:';
+}
+html[data-skin='msn'][data-wm-lang='es'] [data-wm-first='1']:not([data-wm-time='']):not(:has([data-testid='author']:not([data-testid='quoted-message'] *)))::before {
   content: attr(data-wm-sender) ' (' attr(data-wm-time) ') dice:';
 }
 /* Groups: WhatsApp already prints the author (next to their picture). */
@@ -391,6 +403,10 @@ html[data-skin='msn'] [data-wm-msg] [data-testid='author'] {
 }
 html[data-skin='msn'] [data-wm-msg] span[data-testid='author']:not([data-testid='quoted-message'] *) > span[data-testid='author']::after,
 html[data-skin='msn'] [data-wm-msg] [data-testid='author']:not(:has([data-testid='author'])):not([data-testid='quoted-message'] *)::after {
+  content: ' says:';
+}
+html[data-skin='msn'][data-wm-lang='es'] [data-wm-msg] span[data-testid='author']:not([data-testid='quoted-message'] *) > span[data-testid='author']::after,
+html[data-skin='msn'][data-wm-lang='es'] [data-wm-msg] [data-testid='author']:not(:has([data-testid='author'])):not([data-testid='quoted-message'] *)::after {
   content: ' dice:';
 }
 /* Date separators and system notices: plain grey text */
@@ -406,7 +422,7 @@ html[data-skin='msn'] [data-wm-nudge='1'] > * {
   display: none !important;
 }
 html[data-skin='msn'] [data-wm-nudge='1']::after {
-  content: attr(data-wm-sender) ' te ha enviado un zumbido.';
+  content: attr(data-wm-sender) ' has sent you a nudge.';
   display: block;
   margin: 10px 12px;
   padding: 6px 0 6px 24px;
@@ -416,7 +432,13 @@ html[data-skin='msn'] [data-wm-nudge='1']::after {
   font: 13px Tahoma, Verdana, 'DejaVu Sans', sans-serif;
   background: var(--wm-nudge) 2px center / 16px no-repeat;
 }
+html[data-skin='msn'][data-wm-lang='es'] [data-wm-nudge='1']::after {
+  content: attr(data-wm-sender) ' te ha enviado un zumbido.';
+}
 html[data-skin='msn'] [data-wm-nudge='1'][data-wm-msg='out']::after {
+  content: 'You have sent a nudge.';
+}
+html[data-skin='msn'][data-wm-lang='es'] [data-wm-nudge='1'][data-wm-msg='out']::after {
   content: 'Has enviado un zumbido.';
 }
 

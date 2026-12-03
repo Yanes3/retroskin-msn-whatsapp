@@ -133,6 +133,9 @@ html[data-skin='icq'] header[data-testid='chatlist-header'] h2::before {
   padding-left: 20px;
   background: var(--wm-icq-contact) left center / 16px no-repeat;
 }
+html[data-skin='icq'][data-wm-lang='es'] header[data-testid='chatlist-header'] h2::before {
+  content: 'Mi lista de contactos';
+}
 /* The bevel goes on the button itself: WhatsApp paints its new-chat (+) button green,
    and a bevel on its inner box left that green showing above and below. */
 html[data-skin='icq'] header[data-testid='chatlist-header'] button {
@@ -259,6 +262,9 @@ html[data-skin='icq'] [data-testid='conversation-info-header-chat-title']::befor
   font-weight: normal;
   color: #444;
 }
+html[data-skin='icq'][data-wm-lang='es'] [data-testid='conversation-info-header-chat-title']::before {
+  content: 'Para: ';
+}
 html[data-skin='icq'] [data-testid='conversation-info-header-chat-title'] {
   font-weight: bold !important;
   color: #000 !important;
@@ -325,15 +331,21 @@ html[data-skin='icq'] [data-wm-nudge='1'] > * {
   display: none !important;
 }
 html[data-skin='icq'] [data-wm-nudge='1']::after {
-  content: '*** ' attr(data-wm-sender) ' sent you a Zumbido! ***';
+  content: '*** ' attr(data-wm-sender) ' sent you a Nudge! ***';
   display: block;
   margin: 8px 10px;
   color: #c00000;
   font: bold 13px 'Microsoft Sans Serif', Tahoma, Verdana, 'DejaVu Sans', sans-serif;
 }
+html[data-skin='icq'][data-wm-lang='es'] [data-wm-nudge='1']::after {
+  content: '*** ¡' attr(data-wm-sender) ' te envió un zumbido! ***';
+}
 html[data-skin='icq'] [data-wm-nudge='1'][data-wm-msg='out']::after {
-  content: '*** You sent a Zumbido! ***';
+  content: '*** You sent a Nudge! ***';
   color: #0000c0;
+}
+html[data-skin='icq'][data-wm-lang='es'] [data-wm-nudge='1'][data-wm-msg='out']::after {
+  content: '*** ¡Enviaste un zumbido! ***';
 }
 
 /* Composer: sunken white box */

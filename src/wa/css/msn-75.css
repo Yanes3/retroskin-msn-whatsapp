@@ -151,10 +151,13 @@ html[data-skin='msn'][data-wm-dark='1'] header[data-testid='chatlist-header']:ha
 }
 /* The list heading reads as a Messenger group: a triangle, the name, in the group color. */
 html[data-skin='msn'] header[data-testid='chatlist-header'] h2::before {
-  content: '▾ Conversaciones';
+  content: '▾ Conversations';
   padding-left: 2px;
   background: none;
   color: var(--m75-group);
+}
+html[data-skin='msn'][data-wm-lang='es'] header[data-testid='chatlist-header'] h2::before {
+  content: '▾ Conversaciones';
 }
 html[data-skin='msn'] header[data-testid='chatlist-header'] button {
   color: var(--m75-link) !important;

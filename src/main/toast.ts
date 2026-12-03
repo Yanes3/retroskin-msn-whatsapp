@@ -14,7 +14,7 @@ function restack(): void {
   })
 }
 
-/** The little "X dice:" window that slides up over the clock, MSN style. */
+/** The little "X says:" window that slides up over the clock, MSN style. */
 export function showToast(data: ToastData, onClick: () => void): void {
   if (open.length >= 3) open[0].close()
   const toast = new BrowserWindow({
@@ -37,7 +37,7 @@ export function showToast(data: ToastData, onClick: () => void): void {
   open.push(toast)
   restack()
 
-  const query = new URLSearchParams({ skin: data.skin, kind: data.kind, name: data.name, text: data.text }).toString()
+  const query = new URLSearchParams({ skin: data.skin, lang: data.lang, kind: data.kind, name: data.name, text: data.text }).toString()
   if (process.env.ELECTRON_RENDERER_URL) void toast.loadURL(`${process.env.ELECTRON_RENDERER_URL}/toast.html?${query}`)
   else void toast.loadFile(join(__dirname, '../renderer/toast.html'), { search: query })
 
