@@ -13,11 +13,15 @@ cp -a app/. "$DEST/"
 chmod +x "$DEST/retro-messenger"
 cp icon.png "$ICONS/retro-messenger.png"
 
+# --ozone-platform=x11 (XWayland): en Wayland el proceso de la GPU de Chromium se cae 3
+# veces en cada arranque (visto con Mesa 26.3 en AMD Polaris; a la Chromium del sistema le
+# pasa igual) y Omarchy avisa «Process crashed». Con X11 la GPU funciona. Tiene que ir en
+# el lanzador: Electron elige Wayland/X11 antes de ejecutar el código de la app.
 cat > "$APPS/retro-messenger.desktop" <<DESK
 [Desktop Entry]
 Name=Retro Messenger (WhatsApp)
 Comment=WhatsApp Web con skin de MSN Messenger / ICQ
-Exec="$DEST/retro-messenger" --ozone-platform-hint=auto %U
+Exec="$DEST/retro-messenger" --ozone-platform=x11 %U
 Icon=retro-messenger
 Terminal=false
 Type=Application
