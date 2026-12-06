@@ -1263,14 +1263,17 @@ window.addEventListener(
  * footer's area but outside WhatsApp's panes and dialogs, goes to the footer button
  * under the pointer instead.
  */
-const WA_SURFACES = '#side, #main, [role="dialog"], [role="application"], [data-animate-modal-popup], .wm-menu'
+const WA_SURFACES = '#side, #main, [data-testid^="drawer-"], [role="dialog"], [role="application"], [data-animate-modal-popup], .wm-menu'
+// Anything WhatsApp means to be clicked keeps its click, wherever it sits: the drawers
+// (new group, new chat, settings...) cover the footer and have buttons right over it.
+const WA_CLICKABLE = 'button, a, input, textarea, select, label, [contenteditable="true"], [tabindex], [role="button"], [role="checkbox"], [role="option"], [role="listitem"], [role="row"], [role="link"], [role="menuitem"], [role="tab"]'
 window.addEventListener(
   'click',
   (event) => {
     const footer = part('wm-side-footer')
     const target = event.target as Element | null
     if (!footer || !overlay?.classList.contains('wm-sidebar') || !target || footer.contains(target)) return
-    if (target.closest?.(WA_SURFACES)) return
+    if (target.closest?.(WA_SURFACES) || target.closest?.(WA_CLICKABLE)) return
     const hit = [...footer.querySelectorAll<HTMLElement>('[data-wm-action], [data-wm-menu]')].find((el) => {
       const r = el.getBoundingClientRect()
       return event.clientX >= r.left && event.clientX < r.right && event.clientY >= r.top && event.clientY < r.bottom
