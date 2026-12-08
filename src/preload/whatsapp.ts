@@ -1287,6 +1287,68 @@ window.addEventListener(
 )
 
 /*
+ * WhatsApp opens its menus (right click on a chat, the ⋮ and ▾ menus) where they were
+ * asked for, and in a short window a long one runs past the bottom: the last options are
+ * out of reach. Each menu is moved up until it fits, and one taller than the window
+ * scrolls instead. Measured on the next frame, once WhatsApp has placed it.
+ */
+const MENU_MARGIN = 6
+const MENU_ITEM = '[role="menuitem"], [data-animate-dropdown-item], [role="application"] li'
+/** WhatsApp's open menus: whatever holds their items (not the skin's own menus). */
+function openMenus(): HTMLElement[] {
+  const menus = new Set<HTMLElement>()
+  for (const item of document.querySelectorAll<HTMLElement>(MENU_ITEM)) {
+    // The chat menu is drawn inside the list (#pane-side), but never inside a row.
+    if (item.closest('.wm-menu, #wm-root, [role="row"]')) continue
+    const menu = item.closest<HTMLElement>('[role="application"], [role="menu"]') ?? item.parentElement?.parentElement
+    // A floating layer of its own, never a pane that happens to hold a list.
+    if (!menu || menu === document.body || menu.querySelector('#side, #main, #pane-side, [role="row"]')) continue
+    const floating = (el: Element | null): boolean => !!el && /absolute|fixed/.test(getComputedStyle(el).position)
+    if (menu.matches('[role="menu"]') || floating(menu) || floating(menu.parentElement) || floating(menu.parentElement?.parentElement ?? null)) menus.add(menu)
+  }
+  return [...menus]
+}
+/*
+ * The menu is moved with margin-top, which WhatsApp never sets: its own top/transform
+ * (set and reset while it animates) are left alone, and the shift survives them.
+ */
+function keepMenuOnScreen(menu: HTMLElement): void {
+  if (!menu.isConnected || html().dataset.wmAttaching === '1') return
+  // Inside the zoomed list (MSN) its own pixels are smaller than the window's: lengths set
+  // on it are divided by that zoom, lengths measured on screen are not.
+  const zoom = (menu as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom || 1
+  const room = window.innerHeight - 2 * MENU_MARGIN
+  if (menu.scrollHeight * zoom > room + 1) {
+    menu.style.setProperty('max-height', `${room / zoom}px`, 'important')
+    menu.style.setProperty('overflow-y', 'auto', 'important')
+  }
+  const shift = (parseFloat(menu.style.marginTop) || 0) * zoom
+  // offsetHeight ignores the opening animation's scale; the top edge is where it ends up.
+  const top = menu.getBoundingClientRect().top - shift
+  const bottom = top + Math.min(menu.offsetHeight * zoom, room)
+  const wanted = bottom > window.innerHeight - MENU_MARGIN ? -Math.min(bottom - (window.innerHeight - MENU_MARGIN), top - MENU_MARGIN) : 0
+  if (Math.abs(wanted - shift) < 1) return
+  if (wanted) menu.style.setProperty('margin-top', `${wanted / zoom}px`, 'important')
+  else menu.style.removeProperty('margin-top')
+}
+let menuCheck = false
+function checkMenus(): void {
+  if (menuCheck) return
+  menuCheck = true
+  requestAnimationFrame(() => {
+    menuCheck = false
+    openMenus().forEach(keepMenuOnScreen)
+  })
+}
+window.addEventListener('DOMContentLoaded', () => {
+  new MutationObserver(checkMenus).observe(document.body, { childList: true, subtree: true })
+  window.addEventListener('resize', checkMenus)
+  // The opening animation can still be settling on the first frame.
+  window.addEventListener('contextmenu', () => [120, 300].forEach((ms) => setTimeout(checkMenus, ms)), true)
+  window.addEventListener('click', () => [120, 300].forEach((ms) => setTimeout(checkMenus, ms)), true)
+})
+
+/*
  * Ctrl+Shift+D: a description of what sits under each skin button and which search
  * boxes WhatsApp has, written to diag.json in the app's folder. Only the page's
  * structure (tags, ids, data-testid, roles, aria labels of controls) is recorded,
